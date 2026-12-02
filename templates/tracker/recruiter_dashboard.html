@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Recruiter workspace | Internship Placement Tracker{% endblock %}
+
+{% block content %}
+  <div class="dashboard recruiter-dashboard">
+    {% include "tracker/partials/recruiter_sidebar.html" with active_page="dashboard" %}
+    <section class="dashboard-main">
+      <header class="dashboard-header"><span class="portal-label recruiter-label">Recruiter workspace</span><div class="header-actions"><div class="user-avatar">{{ request.user.first_name|first|default:"R"|upper }}</div><span class="header-name">{{ request.user.get_full_name|default:request.user.username }}</span></div></header>
+      <div class="dashboard-content coordinator-home">
+        <section class="coordinator-hero recruiter-hero">
+          <div><span class="coordinator-eyebrow">{{ organizations|length }} ORGANIZATION{% if organizations|length != 1 %}S{% endif %} LINKED</span><h1>Choose the right candidates for your internships.</h1><p>Review applications for your organization, shortlist candidates, and make decisions within each internship’s available slots.</p></div>
+          <a class="coordinator-primary-link" href="{% url 'recruiter_applications' %}">Review applicants <span aria-hidden="true">&#8594;</span></a>
+        </section>
+        <section class="coordinator-workload">
+          <div class="coordinator-section-heading"><div><span class="coordinator-eyebrow">YOUR ORGANIZATION</span><h2>Recruitment at a glance</h2></div><span class="coordinator-updated">Data scoped to your organization membership</span></div>
+          <div class="recruiter-stat-grid">
+            <a class="recruiter-stat" href="{% url 'recruiter_opportunities' %}"><small>Open internships</small><strong>{{ open_opportunity_count }}</strong><span>Published opportunities</span></a>
+            <a class="recruiter-stat" href="{% url 'recruiter_applications' %}?status=submitted"><small>New applicants</small><strong>{{ pending_application_count }}</strong><span>Ready for review</span></a>
+            <a class="recruiter-stat" href="{% url 'recruiter_applications' %}?status=accepted"><small>Selected candidates</small><strong>{{ accepted_application_count }}</strong><span>Placement records created</span></a>
+          </div>
+        </section>
+        <section class="coordinator-pipeline">
+          <div class="coordinator-section-heading"><div><span class="coordinator-eyebrow">COORDINATOR PUBLISHED LISTINGS</span><h2>Internship capacity</h2></div><a class="pipeline-link" href="{% url 'recruiter_opportunities' %}">View all &#8594;</a></div>
+          <div class="recruiter-opportunity-grid">
+            {% for opportunity in opportunities|slice:":4" %}
+              <article class="recruiter-opportunity-card"><div><span class="recruiter-org-name">{{ opportunity.organization.name }}</span><h3>{{ opportunity.title }}</h3></div><div class="recruiter-capacity"><span>{{ opportunity.accepted_count }} / {{ opportunity.slots }} slots filled</span><span>{{ opportunity.application_count }} applicants</span></div><a href="{% url 'recruiter_applications' %}?internship={{ opportunity.id }}">Review candidates &#8594;</a></article>
+            {% empty %}<p class="empty-portal-state">Your coordinator has not published an internship for your organization yet.</p>{% endfor %}
+          </div>
+        </section>
+        <section class="activity-card coordinator-activity-card coordinator-recent">
+          <div class="card-title"><div><span class="coordinator-eyebrow">LATEST CANDIDATES</span><h2>Recent applications</h2></div><a href="{% url 'recruiter_applications' %}">View all {{ application_count }} &#8594;</a></div>
+          <div class="coordinator-application-list">
+            {% for application in recent_applications %}<article class="coordinator-application-item"><div><strong>{{ application.student.profile.user.get_full_name|default:application.student.profile.user.email }}</strong><span>{{ application.opportunity.title }} · {{ application.opportunity.organization.name }}</span></div><span class="application-status">{{ application.get_status_display }}</span><time>{{ application.applied_at|date:"M j, Y" }}</time></article>
+            {% empty %}<div class="coordinator-empty-state"><span aria-hidden="true">&#10003;</span><strong>No candidates yet</strong><p>Applications for your organization’s internships will appear here.</p><a href="{% url 'recruiter_opportunities' %}">View your internships &#8594;</a></div>{% endfor %}
+          </div>
+        </section>
+      </div>
+    </section>
+  </div>
+{% endblock %}

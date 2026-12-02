@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block title %}Internships | Coordinator Portal{% endblock %}
+
+{% block content %}
+  <div class="dashboard coordinator-dashboard">
+    {% include "tracker/partials/coordinator_sidebar.html" with active_page="opportunities" %}
+    <section class="dashboard-main">
+      <header class="dashboard-header">
+        <span class="portal-label coordinator-label">Coordinator Portal</span>
+        <div class="header-actions">{{ request.user.get_full_name|default:request.user.username }}</div>
+      </header>
+      <div class="dashboard-content">
+        <div class="welcome-row">
+          <div class="welcome-icon" aria-hidden="true">▰</div>
+          <div><h1>Internship opportunities</h1><p>Create listings, review recruiter submissions, and manage availability.</p></div>
+        </div>
+        <section class="management-card management-wide-card">
+          <h2>Listings awaiting approval <span class="section-count">{{ pending_opportunities|length }}</span></h2>
+          <div class="management-list">
+            {% for opportunity in pending_opportunities %}
+              <article class="management-list-item coordinator-pending-opportunity">
+                <div class="coordinator-opportunity-content">
+                  <strong>{{ opportunity.title }}</strong>
+                  <p class="coordinator-opportunity-description">{{ opportunity.description|linebreaksbr }}</p>
+                  <dl class="coordinator-opportunity-meta">
+                    <div><dt>Organization</dt><dd>{{ opportunity.organization.name }}</dd></div>
+                    <div><dt>Available slots</dt><dd>{{ opportunity.slots }}</dd></div>
+                    <div><dt>Location</dt><dd>{{ opportunity.location|default:"Not specified" }}</dd></div>
+                    <div><dt>Closing date</dt><dd>{% if opportunity.closes_at %}{{ opportunity.closes_at|date:"M j, Y H:i" }}{% else %}No closing date{% endif %}</dd></div>
+                    <div><dt>Submitted by</dt><dd>{% if opportunity.created_by %}{{ opportunity.created_by.get_full_name|default:opportunity.created_by.email }}{% else %}Recruiter account unavailable{% endif %}</dd></div>
+                    <div><dt>Submitted</dt><dd>{{ opportunity.created_at|date:"M j, Y H:i" }}</dd></div>
+                  </dl>
+                </div>
+                <a class="small-action-link coordinator-edit-listing" href="{% url 'coordinator_edit_opportunity' opportunity.id %}">Edit listing</a>
+              </article>
+              <div class="recruiter-decision-form">
+                <form method="post" action="{% url 'coordinator_review_opportunity' opportunity.id %}" data-loading-message="Approving internship...">
+                  {% csrf_token %}
+                  <input type="hidden" name="decision" value="open">
+                  <button class="portal-submit" type="submit">Approve and publish</button>
+                </form>
+                <form method="post" action="{% url 'coordinator_review_opportunity' opportunity.id %}" data-loading-message="Rejecting internship...">
+                  {% csrf_token %}
+                  <input type="hidden" name="decision" value="rejected">
+                  <label for="rejection-reason-{{ opportunity.id }}">Reason for rejection</label>
+                  <textarea id="rejection-reason-{{ opportunity.id }}" name="rejection_reason" rows="2" required></textarea>
+                  <button class="small-action-link" type="submit">Reject listing</button>
+                </form>
+              </div>
+            {% empty %}
+              <p class="empty-portal-state">No recruiter listings are waiting for approval.</p>
+            {% endfor %}
+          </div>
+        </section>
+        <div class="management-layout">
+          <section class="management-card">
+            <h2>New internship listing</h2>
+            {% if form.fields.organization.queryset %}
+              <form method="post" class="management-form" data-loading-message="Publishing internship...">
+                {% csrf_token %}
+                {% for field in form %}
+                  <div class="portal-field">
+                    {{ field.label_tag }}{{ field }}
+                    {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                  </div>
+                {% endfor %}
+                <button class="portal-submit" type="submit">Save internship</button>
+              </form>
+            {% else %}
+              <p class="empty-portal-state">Add an organization before creating an internship listing.</p>
+              <a class="portal-submit coordinator-action-link" href="{% url 'coordinator_organizations' %}">Add an organization</a>
+            {% endif %}
+          </section>
+          <section class="management-card">
+            <h2>All internship listings <span class="section-count">{{ opportunities|length }}</span></h2>
+            <div class="management-list">
+              {% for opportunity in opportunities %}
+                <article class="management-list-item">
+                  <div>
+                    <strong>{{ opportunity.title }}</strong>
+                    <span>{{ opportunity.organization.name }} · {% if opportunity.is_archived %}Archived ({{ opportunity.get_status_display }}){% else %}{{ opportunity.get_status_display }}{% endif %} · {{ opportunity.slots }} slot{% if opportunity.slots != 1 %}s{% endif %}</span>
+                    {% if opportunity.rejection_reason %}<small>Rejection reason: {{ opportunity.rejection_reason }}</small>{% endif %}
+                    {% if opportunity.closes_at %}<small>Closes {{ opportunity.closes_at|date:"M j, Y H:i" }}</small>{% endif %}
+                  </div>
+                  <div class="coordinator-listing-actions">
+                    <a class="small-action-link" href="{% url 'coordinator_edit_opportunity' opportunity.id %}">Edit</a>
+                    {% if not opportunity.is_archived and opportunity.status == "open" %}
+                      <form method="post" action="{% url 'coordinator_hide_opportunity' opportunity.id %}" class="coordinator-listing-action-form" onsubmit="return confirm('Hide this internship listing from students?')">
+                        {% csrf_token %}
+                        <button class="small-action-link" type="submit">Hide</button>
+                      </form>
+                    {% elif not opportunity.is_archived and opportunity.status == "hidden" %}
+                      <form method="post" action="{% url 'coordinator_unhide_opportunity' opportunity.id %}" class="coordinator-listing-action-form">
+                        {% csrf_token %}
+                        <button class="small-action-link" type="submit">Unhide</button>
+                      </form>
+                    {% endif %}
+                    <form method="post" action="{% url 'coordinator_delete_opportunity' opportunity.id %}" class="coordinator-listing-action-form" onsubmit="return confirm('Delete this internship listing permanently? This cannot be undone.')">
+                      {% csrf_token %}
+                      <button class="small-action-link coordinator-delete-button" type="submit">Delete</button>
+                    </form>
+                  </div>
+                </article>
+              {% empty %}
+                <p class="empty-portal-state">No internship opportunities have been added.</p>
+              {% endfor %}
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+  </div>
+{% endblock %}

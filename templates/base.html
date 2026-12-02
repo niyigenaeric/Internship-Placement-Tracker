@@ -1,0 +1,233 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Internship Placement Tracker{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/tracker.css' %}?v=20261202-5">
+  </head>
+  <body>
+    <div class="loading-overlay" id="loading-overlay" role="status" aria-live="polite" aria-label="Loading" hidden>
+      <div class="loading-indicator" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <p class="loading-message" id="loading-message">Loading...</p>
+    </div>
+    {% if not request.user.is_authenticated %}
+      <nav class="auth-navbar">
+        <a class="brand" href="{% url 'dashboard' %}">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32"><path d="M16 3 2 9l14 6 14-6-14-6Zm-9 9v7c0 2 4 5 9 5s9-3 9-5v-7l-9 4-9-4Z"/></svg>
+          </span>
+          <span>Internship Placement Tracker</span>
+        </a>
+        <div class="auth-nav-links">
+          <a href="{% url 'login' %}">Sign in</a>
+          {% if request.resolver_match.url_name != "signup" %}
+            <a class="signup-link" href="{% url 'signup' %}">Sign Up</a>
+          {% endif %}
+        </div>
+      </nav>
+    {% endif %}
+    <main>
+      {% if messages %}
+        <section class="flash-messages" aria-label="Status messages">
+          {% for message in messages %}
+            <article
+              class="flash-message flash-message-{{ message.level_tag }}"
+              data-flash-message
+              role="{% if message.level_tag == 'error' %}alert{% else %}status{% endif %}"
+            >
+              <span class="flash-message-icon" aria-hidden="true">
+                {% if message.level_tag == "success" %}
+                  <svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg>
+                {% elif message.level_tag == "error" %}
+                  <svg viewBox="0 0 24 24"><path d="M12 8v5m0 4h.01M10.3 3.9 2.8 17a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3l-7.5-13.1a2 2 0 0 0-3.4 0Z"/></svg>
+                {% elif message.level_tag == "warning" %}
+                  <svg viewBox="0 0 24 24"><path d="M12 8v5m0 4h.01M10.3 3.9 2.8 17a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3l-7.5-13.1a2 2 0 0 0-3.4 0Z"/></svg>
+                {% else %}
+                  <svg viewBox="0 0 24 24"><path d="M12 11v5m0-9h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
+                {% endif %}
+              </span>
+              <div class="flash-message-body">
+                <strong class="flash-message-title">
+                  {% if message.level_tag == "success" %}Completed successfully
+                  {% elif message.level_tag == "error" %}Action required
+                  {% elif message.level_tag == "warning" %}Please note
+                  {% elif message.level_tag == "info" %}Information
+                  {% else %}Update{% endif %}
+                </strong>
+                <p class="flash-message-text">{{ message }}</p>
+              </div>
+              <button
+                class="flash-message-dismiss"
+                type="button"
+                aria-label="Dismiss notification"
+                data-dismiss-flash
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+              </button>
+            </article>
+          {% endfor %}
+        </section>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+    <script>
+      var loadingOverlay = document.getElementById("loading-overlay");
+      var loadingMessage = document.getElementById("loading-message");
+
+      function showLoading(message) {
+        loadingMessage.textContent = message || "Loading...";
+        loadingOverlay.hidden = false;
+      }
+
+      document.addEventListener("submit", function (event) {
+        var form = event.target;
+        if (form.dataset.noLoading === "true") return;
+        if (form.dataset.submitting === "true") {
+          event.preventDefault();
+          return;
+        }
+        form.dataset.submitting = "true";
+        showLoading(form.dataset.loadingMessage || "Please wait...");
+      });
+
+      document.addEventListener("click", function (event) {
+        var link = event.target.closest("a[href]");
+        if (
+          !link ||
+          event.defaultPrevented ||
+          event.button !== 0 ||
+          event.metaKey ||
+          event.ctrlKey ||
+          event.shiftKey ||
+          event.altKey ||
+          link.target ||
+          link.hasAttribute("download")
+        ) return;
+
+        var destination = new URL(link.href, window.location.href);
+        if (
+          destination.origin === window.location.origin &&
+          (destination.pathname !== window.location.pathname ||
+            destination.search !== window.location.search)
+        ) {
+          showLoading("Loading page...");
+        }
+      });
+
+      window.addEventListener("pageshow", function () {
+        loadingOverlay.hidden = true;
+        document.querySelectorAll("form[data-submitting]").forEach(function (form) {
+          delete form.dataset.submitting;
+        });
+      });
+
+      document.querySelectorAll("[data-dismiss-flash]").forEach(function (button) {
+        button.addEventListener("click", function () {
+          var flashMessage = button.closest("[data-flash-message]");
+          if (flashMessage) flashMessage.remove();
+        });
+      });
+
+      document.querySelectorAll("[data-eye]").forEach(function (button) {
+        button.addEventListener("click", function () {
+          var input = document.getElementById(button.dataset.eye);
+          var show = input.type === "password";
+          input.type = show ? "text" : "password";
+          button.textContent = show ? "Hide" : "Show";
+          button.setAttribute("aria-label", show ? "Hide password" : "Show password");
+        });
+      });
+
+      document.querySelectorAll("[data-role]").forEach(function (button) {
+        button.addEventListener("click", function () {
+          document.querySelectorAll("[data-role]").forEach(function (item) {
+            item.setAttribute("aria-pressed", String(item === button));
+          });
+          var roleInput = document.getElementById("signup-role");
+          if (roleInput) roleInput.value = button.dataset.role;
+        });
+      });
+
+      var notificationToggle = document.getElementById("notification-toggle");
+      var notificationPanel = document.getElementById("notification-panel");
+      var notificationPopup = document.getElementById("notification-popup");
+      var openNotificationPanel = function () {
+        if (!notificationToggle || !notificationPanel) return;
+        if (notificationPopup) notificationPopup.hidden = true;
+        notificationPanel.hidden = false;
+        notificationToggle.setAttribute("aria-expanded", "true");
+      };
+      var closeNotificationPanel = function () {
+        if (!notificationToggle || !notificationPanel) return;
+        notificationPanel.hidden = true;
+        notificationToggle.setAttribute("aria-expanded", "false");
+      };
+
+      if (notificationToggle && notificationPanel) {
+        notificationToggle.addEventListener("click", function () {
+          if (notificationPanel.hidden) openNotificationPanel();
+          else closeNotificationPanel();
+        });
+        document.addEventListener("click", function (event) {
+          if (
+            event.target.closest("[data-dismiss-notification]")
+          ) return;
+          if (
+            !notificationPanel.contains(event.target) &&
+            !notificationToggle.contains(event.target)
+          ) closeNotificationPanel();
+        });
+        document.addEventListener("keydown", function (event) {
+          if (event.key === "Escape" && !notificationPanel.hidden) {
+            closeNotificationPanel();
+            notificationToggle.focus();
+          }
+        });
+        if (window.location.hash === "#notification-panel") {
+          openNotificationPanel();
+        }
+        window.addEventListener("hashchange", function () {
+          if (window.location.hash === "#notification-panel") {
+            openNotificationPanel();
+          } else {
+            closeNotificationPanel();
+          }
+        });
+      }
+
+      if (notificationPopup) {
+        var dismissNotificationButton = notificationPopup.querySelector(
+          "[data-dismiss-notification]"
+        );
+        dismissNotificationButton.addEventListener("click", function () {
+          notificationPopup.hidden = true;
+          openNotificationPanel();
+        });
+        window.setTimeout(function () {
+          notificationPopup.hidden = true;
+        }, 5 * 60 * 1000);
+      }
+
+      var passwordInput = document.getElementById("signup-password");
+      if (passwordInput) {
+        passwordInput.addEventListener("input", function () {
+          var password = passwordInput.value;
+          var score = 0;
+          if (password.length >= 8) score++;
+          if (/[A-Z]/.test(password) && /[a-z]/.test(password)) score++;
+          if (/\d/.test(password)) score++;
+          if (/[^A-Za-z0-9]/.test(password)) score++;
+          document.querySelectorAll(".password-meter i").forEach(function (bar, index) {
+            bar.classList.toggle("active", index < score);
+          });
+        });
+      }
+    </script>
+    {% block scripts %}{% endblock %}
+  </body>
+</html>

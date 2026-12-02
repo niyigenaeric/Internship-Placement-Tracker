@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}Applications | Coordinator Portal{% endblock %}
+
+{% block content %}
+  <div class="dashboard coordinator-dashboard">
+    {% include "tracker/partials/coordinator_sidebar.html" with active_page="applications" %}
+    <section class="dashboard-main">
+      <header class="dashboard-header">
+        <span class="portal-label coordinator-label">Coordinator Portal</span>
+        <div class="header-actions">{{ request.user.get_full_name|default:request.user.username }}</div>
+      </header>
+      <div class="dashboard-content">
+        <div class="welcome-row">
+          <div class="welcome-icon" aria-hidden="true">▣</div>
+          <div><h1>Applications</h1><p>Review applications and update their status. Accepted applications become upcoming placements.</p></div>
+        </div>
+        {% url 'coordinator_export_applications' as applications_export_url %}
+        {% include "tracker/partials/filter_bar.html" with search_placeholder="Search student, organization or internship" export_url=applications_export_url %}
+        <section class="management-card management-wide-card">
+          <div class="management-list">
+            {% for application in applications %}
+              <article class="application-review-card">
+                <div class="application-review-heading">
+                  <div>
+                    <h2>{{ application.opportunity.title }}</h2>
+                    <p>{{ application.student.profile.user.get_full_name|default:application.student.profile.user.email }} · {{ application.opportunity.organization.name }}</p>
+                  </div>
+                  <span class="application-status">{{ application.get_status_display }}</span>
+                </div>
+                <div class="recruiter-candidate-meta">
+                  <span>{{ application.student.profile.user.email }}</span>
+                  <span>School: {{ application.student.school|default:"Not provided" }}</span>
+                  <span>Student number: {{ application.student.student_number|default:"Not provided" }}</span>
+                  <span>Program / class: {{ application.student.program|default:"Not provided" }}</span>
+                  <span>Cohort / year: {{ application.student.cohort|default:"Not provided" }}</span>
+                </div>
+                {% if application.cover_letter %}<p class="cover-letter">{{ application.cover_letter|linebreaksbr }}</p>{% endif %}
+                {% if application.cover_letter_file or application.recommendation_letter %}
+                  <div class="application-documents">
+                    {% if application.cover_letter_file %}<p><a href="{% url 'download_application_document' application.id 'cover-letter' %}">Download cover letter file</a></p>{% endif %}
+                    {% if application.recommendation_letter %}<p><a href="{% url 'download_application_document' application.id 'recommendation-letter' %}">Download recommendation letter</a></p>{% endif %}
+                  </div>
+                {% endif %}
+                {% if application.acceptance_letter %}<div class="application-decision-letter application-acceptance-letter"><strong>Acceptance letter and offer details</strong><p>{{ application.acceptance_letter|linebreaksbr }}</p></div>{% endif %}
+                {% if application.decision_letter_file %}<div class="application-documents"><p><a href="{% url 'download_application_document' application.id 'decision-letter' %}">Download signed decision letter</a></p></div>{% endif %}
+                {% if application.rejection_reason %}<p class="recruiter-rejection-note"><strong>Decision reason:</strong> {{ application.rejection_reason }}</p>{% endif %}
+                {% with history=application.status_history.all %}{% if history %}<details class="history-list"><summary>Status history ({{ history|length }})</summary><ol>{% for entry in history %}<li><strong>{{ entry.get_new_status_display }}</strong> &middot; {{ entry.created_at|date:"M j, Y H:i" }}{% if entry.changed_by %} &middot; {{ entry.changed_by.get_full_name|default:entry.changed_by.username }}{% endif %}{% if entry.note %}<small>{{ entry.note }}</small>{% endif %}</li>{% endfor %}</ol></details>{% endif %}{% endwith %}
+                <div class="application-review-footer">
+                  <time>Applied {{ application.applied_at|date:"M j, Y" }}</time>
+                  {% if application.status == "accepted" and application.placement %}
+                    <span class="management-hint">Placement created. <a href="{% url 'coordinator_edit_placement' application.placement.id %}">Manage placement</a></span>
+                  {% elif application.status == "rejected" or application.status == "withdrawn" %}
+                    <span class="management-hint">This application has a final decision.</span>
+                  {% else %}
+                    <form method="post" action="{% url 'coordinator_review_application' application.id %}" class="inline-status-form" data-loading-message="Updating application...">
+                      {% csrf_token %}
+                      <label class="visually-hidden" for="application-status-{{ application.id }}">Application status</label>
+                      <select id="application-status-{{ application.id }}" name="status">
+                        {% for value, label in status_choices %}
+                          <option value="{{ value }}"{% if application.status == value %} selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                      </select>
+                      <label class="visually-hidden" for="application-reason-{{ application.id }}">Reason if rejecting</label>
+                      <input id="application-reason-{{ application.id }}" name="rejection_reason" placeholder="Reason if rejecting">
+                      <button class="small-action-link" type="submit">Save status</button>
+                    </form>
+                  {% endif %}
+                </div>
+              </article>
+            {% empty %}
+              <p class="empty-portal-state">{% if filters.q or filters.status %}No applications match these filters.{% else %}No student applications have been submitted.{% endif %}</p>
+            {% endfor %}
+          </div>
+          {% include "tracker/partials/pagination.html" %}
+        </section>
+      </div>
+    </section>
+  </div>
+{% endblock %}

@@ -1,0 +1,16 @@
+<aside class="sidebar recruiter-sidebar">
+  <a class="sidebar-brand" href="{% url 'recruiter_dashboard' %}">
+    <span class="sidebar-logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 2 9l14 6 14-6-14-6Zm-9 9v7c0 2 4 5 9 5s9-3 9-5v-7l-9 4-9-4Z"/></svg></span>
+    <span><strong>InternTrack</strong><small>Recruiter portal</small></span>
+  </a>
+  <div class="sidebar-section-label">Organization workspace</div>
+  <nav class="sidebar-nav" aria-label="Recruiter portal navigation">
+    <a class="{% if active_page == 'dashboard' %}active{% endif %}" href="{% url 'recruiter_dashboard' %}"><span class="nav-glyph" aria-hidden="true">&#8962;</span> Dashboard</a>
+    <a class="{% if active_page == 'opportunities' %}active{% endif %}" href="{% url 'recruiter_opportunities' %}"><span class="nav-glyph" aria-hidden="true">&#9644;</span> My internships</a>
+    <a class="{% if active_page == 'applications' %}active{% endif %}" href="{% url 'recruiter_applications' %}"><span class="nav-glyph" aria-hidden="true">&#9635;</span> Applicants{% if pending_application_count %}<span class="nav-count">{{ pending_application_count }}</span>{% endif %}</a>
+    <a class="{% if active_page == 'questions' %}active{% endif %}" href="{% url 'recruiter_questions' %}"><span class="nav-glyph" aria-hidden="true">&#63;</span> Questions{% if pending_question_count %}<span class="nav-count">{{ pending_question_count }}</span>{% endif %}</a>
+    <a class="{% if active_page == 'requests' %}active{% endif %}" href="{% url 'recruiter_requests' %}"><span class="nav-glyph" aria-hidden="true">&#9993;</span> Internship requests{% if pending_request_count %}<span class="nav-count">{{ pending_request_count }}</span>{% endif %}</a>
+    <a class="{% if active_page == 'settings' %}active{% endif %}" href="{% url 'recruiter_settings' %}"><span class="nav-glyph" aria-hidden="true">&#9881;</span> Settings</a>
+  </nav>
+  <div class="sidebar-bottom"><form method="post" action="{% url 'logout' %}" data-loading-message="Signing you out...">{% csrf_token %}<button type="submit"><span class="nav-glyph" aria-hidden="true">&#8617;</span> Logout</button></form></div>
+</aside>

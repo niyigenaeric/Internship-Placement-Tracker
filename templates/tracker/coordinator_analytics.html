@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Reports & Analytics | Coordinator Portal{% endblock %}
+
+{% block content %}
+  <div class="dashboard coordinator-dashboard">
+    {% include "tracker/partials/coordinator_sidebar.html" with active_page="analytics" %}
+    <section class="dashboard-main">
+      <header class="dashboard-header">
+        <div>
+          <span class="coordinator-eyebrow">COORDINATOR WORKSPACE</span>
+          <span class="coordinator-header-context">Reports & analytics</span>
+        </div>
+        <div class="header-actions">
+          <div class="user-avatar">{{ request.user.first_name|first|default:"C"|upper }}</div>
+          <span class="header-name">{{ request.user.get_full_name|default:request.user.username }}</span>
+        </div>
+      </header>
+      <div class="dashboard-content coordinator-page-content">
+        <div class="coordinator-page-title">
+          <div>
+            <span class="coordinator-eyebrow">LIVE RECORD SUMMARY</span>
+            <h1>Reports & analytics</h1>
+            <p>Current totals from student, opportunity, application, placement and progress records.</p>
+          </div>
+        </div>
+        <div class="coordinator-analytics-grid">
+          <article class="coordinator-analytics-card"><span>Registered students</span><strong>{{ student_count }}</strong><small>{{ verified_student_count }} verified · {{ pending_student_count }} awaiting review</small><a href="{% url 'coordinator_student_directory' %}">Open student directory →</a></article>
+          <article class="coordinator-analytics-card"><span>Partner organizations</span><strong>{{ organization_count }}</strong><small>Organizations in the system</small><a href="{% url 'coordinator_organizations' %}">Manage organizations →</a></article>
+          <article class="coordinator-analytics-card"><span>Open opportunities</span><strong>{{ open_opportunity_count }}</strong><small>Currently accepting applications</small><a href="{% url 'coordinator_opportunities' %}">Manage opportunities →</a></article>
+          <article class="coordinator-analytics-card"><span>Applications received</span><strong>{{ application_count }}</strong><small>{{ submitted_application_count }} submitted · {{ review_application_count }} under review · {{ accepted_application_count }} accepted</small><a href="{% url 'coordinator_applications' %}">Review applications →</a></article>
+          <article class="coordinator-analytics-card"><span>Placements</span><strong>{{ placement_count }}</strong><small>{{ active_placement_count }} upcoming or active</small><a href="{% url 'coordinator_placements' %}">Track placements →</a></article>
+          <article class="coordinator-analytics-card"><span>Progress reports</span><strong>{{ progress_report_count }}</strong><small>{{ pending_report_count }} awaiting review</small><a href="{% url 'coordinator_reports' %}">Review progress reports →</a></article>
+        </div>
+
+        <section class="chart-section" data-chart-url="{% url 'coordinator_chart_data' %}" aria-labelledby="charts-title">
+          <div class="coordinator-section-heading"><div><span class="coordinator-eyebrow">VISUAL SUMMARY</span><h2 id="charts-title">Placement pipeline</h2></div></div>
+          <div class="chart-grid">
+            <article class="chart-card"><h3>Applications by status</h3><div data-chart="applications-status"><p class="chart-empty">Loading…</p></div></article>
+            <article class="chart-card"><h3>Applications per month</h3><div data-chart="applications-month"><p class="chart-empty">Loading…</p></div></article>
+            <article class="chart-card"><h3>Placements by status</h3><div data-chart="placements-status"><p class="chart-empty">Loading…</p></div></article>
+            <article class="chart-card"><h3>Student verification</h3><div data-chart="students-verification"><p class="chart-empty">Loading…</p></div></article>
+            <article class="chart-card"><h3>Most applied-to organizations</h3><div data-chart="top-organizations"><p class="chart-empty">Loading…</p></div></article>
+          </div>
+        </section>
+
+        <section class="export-panel" aria-labelledby="exports-title">
+          <h2 id="exports-title">Download reports</h2>
+          <p>Spreadsheet-ready CSV files for the school office. They contain personal data, so store and share them carefully.</p>
+          <div class="export-links">
+            <a href="{% url 'coordinator_export_applications' %}" download>Applications (CSV)</a>
+            <a href="{% url 'coordinator_export_placements' %}" download>Placements (CSV)</a>
+            <a href="{% url 'coordinator_export_students' %}" download>Students (CSV)</a>
+          </div>
+        </section>
+      </div>
+    </section>
+  </div>
+{% endblock %}
+
+{% block scripts %}<script src="{% static 'js/coordinator-charts.js' %}" defer></script>{% endblock %}

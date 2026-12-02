@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+
+{% block title %}My internships | Recruiter Portal{% endblock %}
+
+{% block content %}
+  <div class="dashboard recruiter-dashboard">
+    {% include "tracker/partials/recruiter_sidebar.html" with active_page="opportunities" %}
+    <section class="dashboard-main">
+      <header class="dashboard-header"><span class="portal-label recruiter-label">Recruiter workspace</span><div class="header-actions">{{ request.user.get_full_name|default:request.user.username }}</div></header>
+      <div class="dashboard-content recruiter-listings-page">
+        <header class="recruiter-listings-hero">
+          <div>
+            <span class="recruiter-listings-eyebrow">Organization listings</span>
+            <h1>My internships</h1>
+            <p>Manage your positions, review applicants, and keep deadlines up to date. Changes to published listings return to coordinator review.</p>
+          </div>
+          <a class="recruiter-create-link" href="{% url 'recruiter_create_opportunity' %}">
+            <span aria-hidden="true">+</span> Create internship
+          </a>
+        </header>
+
+        <div class="recruiter-listing-overview" aria-label="Internship listing summary">
+          <div><span>Unarchived positions</span><strong>{{ current_opportunities|length }}</strong></div>
+          <div><span>Applications received</span><strong>{{ total_application_count }}</strong></div>
+          <div><span>Archived positions</span><strong>{{ archived_opportunities|length }}</strong></div>
+        </div>
+
+        <section class="recruiter-listings-section" aria-labelledby="active-positions-title">
+          <div class="recruiter-listings-section-heading">
+            <div>
+              <h2 id="active-positions-title">Current listings</h2>
+              <p>Open, pending, and closed positions remain here until you archive them.</p>
+            </div>
+            <span>{{ current_opportunities|length }} position{% if current_opportunities|length != 1 %}s{% endif %}</span>
+          </div>
+          <div class="recruiter-position-grid">
+            {% for opportunity in current_opportunities %}
+              <article class="recruiter-position-card">
+                <div class="recruiter-position-heading">
+                  <span class="recruiter-org-name">{{ opportunity.organization.name }}</span>
+                  <span class="recruiter-position-status recruiter-position-status-{{ opportunity.status }}">{{ opportunity.get_status_display }}</span>
+                </div>
+                <div class="recruiter-position-copy">
+                  <h3>{{ opportunity.title }}</h3>
+                  <p>{{ opportunity.description|truncatewords:32 }}</p>
+                </div>
+                {% if opportunity.rejection_reason %}
+                  <p class="recruiter-position-feedback"><strong>Coordinator feedback</strong>{{ opportunity.rejection_reason }}</p>
+                {% endif %}
+                <dl class="recruiter-position-stats">
+                  <div><dt>Total slots</dt><dd>{{ opportunity.slots }}</dd></div>
+                  <div><dt>Accepted</dt><dd>{{ opportunity.accepted_count }}</dd></div>
+                  <div><dt>Applications</dt><dd>{{ opportunity.application_count }}</dd></div>
+                  <div><dt>Application deadline</dt><dd>{% if opportunity.closes_at %}{{ opportunity.closes_at|date:"M j, Y, g:i A" }}{% else %}No deadline set{% endif %}</dd></div>
+                </dl>
+                <div class="recruiter-position-actions">
+                  <a class="recruiter-position-action recruiter-position-action-primary" href="{% url 'recruiter_edit_opportunity' opportunity.id %}">
+                    <strong>Edit listing</strong><span>Edit details or extend the deadline</span>
+                  </a>
+                  {% if opportunity.status == "open" or opportunity.application_count %}
+                    <a class="recruiter-position-action recruiter-position-action-secondary" href="{% url 'recruiter_applications' %}?internship={{ opportunity.id }}">
+                      <strong>Review applicants</strong><span>{{ opportunity.application_count }} application{% if opportunity.application_count != 1 %}s{% endif %}</span>
+                    </a>
+                  {% endif %}
+                  <form method="post" action="{% url 'recruiter_archive_opportunity' opportunity.id %}" onsubmit="return confirm('Archive this position? It will stop receiving new applications. Existing applications and review history will be preserved.')">
+                    {% csrf_token %}
+                    <button class="recruiter-position-action recruiter-position-action-archive" type="submit">
+                      <strong>Archive position</strong><span>Remove it from student listings</span>
+                    </button>
+                  </form>
+                </div>
+              </article>
+            {% empty %}
+              <div class="recruiter-listings-empty">
+                <span aria-hidden="true">+</span>
+                <h3>No current listings yet</h3>
+                <p>Create a listing and submit it for coordinator approval.</p>
+                <a href="{% url 'recruiter_create_opportunity' %}">Create your first internship</a>
+              </div>
+            {% endfor %}
+          </div>
+        </section>
+
+        <section class="recruiter-listings-section recruiter-archived-section" aria-labelledby="archived-positions-title">
+          <div class="recruiter-listings-section-heading">
+            <div>
+              <h2 id="archived-positions-title">Archived positions</h2>
+              <p>Archived listings no longer accept new applications. Existing application records are retained.</p>
+            </div>
+            <span>{{ archived_opportunities|length }} position{% if archived_opportunities|length != 1 %}s{% endif %}</span>
+          </div>
+          <div class="recruiter-position-grid">
+            {% for opportunity in archived_opportunities %}
+              <article class="recruiter-position-card recruiter-position-card-archived">
+                <div class="recruiter-position-heading">
+                  <span class="recruiter-org-name">{{ opportunity.organization.name }}</span>
+                  <span class="recruiter-position-status recruiter-position-status-archived">Archived</span>
+                </div>
+                <div class="recruiter-position-copy">
+                  <h3>{{ opportunity.title }}</h3>
+                  <p>{{ opportunity.description|truncatewords:32 }}</p>
+                </div>
+                <p class="recruiter-archived-context">Listing workflow status: {{ opportunity.get_status_display }}</p>
+                <dl class="recruiter-position-stats">
+                  <div><dt>Total slots</dt><dd>{{ opportunity.slots }}</dd></div>
+                  <div><dt>Accepted</dt><dd>{{ opportunity.accepted_count }}</dd></div>
+                  <div><dt>Applications</dt><dd>{{ opportunity.application_count }}</dd></div>
+                  <div><dt>Application deadline</dt><dd>{% if opportunity.closes_at %}{{ opportunity.closes_at|date:"M j, Y, g:i A" }}{% else %}No deadline set{% endif %}</dd></div>
+                </dl>
+                <div class="recruiter-position-actions">
+                  <a class="recruiter-position-action recruiter-position-action-secondary" href="{% url 'recruiter_edit_opportunity' opportunity.id %}">
+                    <strong>Edit listing</strong><span>Update details or deadline</span>
+                  </a>
+                  {% if opportunity.application_count %}
+                    <a class="recruiter-position-action recruiter-position-action-secondary" href="{% url 'recruiter_applications' %}?internship={{ opportunity.id }}">
+                      <strong>Review applicants</strong><span>{{ opportunity.application_count }} application{% if opportunity.application_count != 1 %}s{% endif %}</span>
+                    </a>
+                  {% endif %}
+                  <form method="post" action="{% url 'recruiter_restore_opportunity' opportunity.id %}" onsubmit="return confirm('Restore this position to active listings? If it is approved and its deadline has not passed, students will be able to apply again.')">
+                    {% csrf_token %}
+                    <button class="recruiter-position-action recruiter-position-action-restore" type="submit">
+                      <strong>Restore position</strong><span>Return it to active listings</span>
+                    </button>
+                  </form>
+                </div>
+              </article>
+            {% empty %}
+              <p class="recruiter-archived-empty">No positions have been archived.</p>
+            {% endfor %}
+          </div>
+        </section>
+      </div>
+    </section>
+  </div>
+{% endblock %}

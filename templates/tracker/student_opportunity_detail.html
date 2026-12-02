@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}{{ opportunity.title }} | Student Portal{% endblock %}
+
+{% block content %}
+  <div class="dashboard student-dashboard">
+    {% include "tracker/partials/student_sidebar.html" with active_page="opportunities" %}
+    <section class="dashboard-main">
+      <header class="dashboard-header">
+        <span class="portal-label student-label">Student Portal</span>
+        <div class="header-actions">{{ request.user.get_full_name|default:request.user.username }}</div>
+      </header>
+      <div class="dashboard-content">
+        <div class="welcome-row">
+          <div class="welcome-icon" aria-hidden="true">▰</div>
+          <div><h1>{{ opportunity.title }}</h1><p>{{ opportunity.organization.name }}{% if opportunity.location %} · {{ opportunity.location }}{% endif %}</p></div>
+        </div>
+        <section class="management-card opportunity-detail-card">
+          <p class="opportunity-full-description">{{ opportunity.description|linebreaksbr }}</p>
+          {% if opportunity.closes_at %}<p class="management-hint">Applications close {{ opportunity.closes_at|date:"M j, Y H:i" }}.</p>{% endif %}
+          {% if application %}
+            <div class="application-status-panel">
+              <strong>Application status: {{ application.get_status_display }}</strong>
+              {% if application.cover_letter %}<p>{{ application.cover_letter|linebreaksbr }}</p>{% endif %}
+              {% if application.cover_letter_file or application.recommendation_letter %}
+                <div class="application-documents">
+                  {% if application.cover_letter_file %}<p><a href="{% url 'download_application_document' application.id 'cover-letter' %}">Download cover letter file</a></p>{% endif %}
+                  {% if application.recommendation_letter %}<p><a href="{% url 'download_application_document' application.id 'recommendation-letter' %}">Download recommendation letter</a></p>{% endif %}
+                </div>
+              {% endif %}
+            </div>
+          {% else %}
+            <h2>Apply for this internship</h2>
+            <form method="post" enctype="multipart/form-data" action="{% url 'student_apply' opportunity.id %}" class="management-form" data-loading-message="Submitting application...">
+              {% csrf_token %}
+              {% for field in form %}
+                <div class="portal-field">
+                  {{ field.label_tag }}{{ field }}
+                  {% if field.help_text %}<p class="management-hint">{{ field.help_text }}</p>{% endif %}
+                  {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                </div>
+              {% endfor %}
+              <button class="portal-submit" type="submit">Submit application</button>
+            </form>
+          {% endif %}
+          <section class="internship-questions">
+            <h2>Ask the recruiter</h2>
+            <p>Your question and the recruiter’s answer will be visible to students viewing this listing. Do not include phone numbers or email addresses.</p>
+            <form method="post" action="{% url 'student_ask_question' opportunity.id %}" class="management-form" data-loading-message="Sending your question...">
+              {% csrf_token %}
+              {% for field in question_form %}
+                <div class="portal-field">
+                  {{ field.label_tag }}{{ field }}
+                  {% for error in field.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
+                </div>
+              {% endfor %}
+              <button class="small-action-link" type="submit">Send question</button>
+            </form>
+            <h3>Questions and answers</h3>
+            <div class="internship-question-list">
+              {% for item in questions %}
+                <article class="internship-question">
+                  <p><strong>Student question</strong><br>{{ item.question|linebreaksbr }}</p>
+                  {% if item.answer %}
+                    <p class="internship-answer"><strong>Recruiter answer</strong><br>{{ item.answer|linebreaksbr }}</p>
+                  {% else %}
+                    <p class="management-hint">Waiting for the recruiter to answer.</p>
+                  {% endif %}
+                </article>
+              {% empty %}
+                <p class="empty-portal-state">No questions have been asked about this listing yet.</p>
+              {% endfor %}
+            </div>
+          </section>
+          <p class="portal-switch"><a href="{% url 'student_opportunities' %}">Back to open internships</a></p>
+        </section>
+      </div>
+    </section>
+  </div>
+{% endblock %}

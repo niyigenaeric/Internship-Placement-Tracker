@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}{{ form_title }} | Recruiter Portal{% endblock %}
+
+{% block content %}
+  <div class="dashboard recruiter-dashboard">
+    {% include "tracker/partials/recruiter_sidebar.html" with active_page="opportunities" %}
+    <section class="dashboard-main">
+      <header class="dashboard-header">
+        <span class="portal-label recruiter-label">Recruiter workspace</span>
+        <div class="header-actions">{{ request.user.get_full_name|default:request.user.username }}</div>
+      </header>
+      <div class="dashboard-content">
+        <div class="welcome-row">
+          <div class="welcome-icon" aria-hidden="true">&#9644;</div>
+          <div>
+            <h1>{{ form_title }}</h1>
+            <p>Listings and updates are reviewed by a coordinator before students can see them.</p>
+          </div>
+        </div>
+        <section class="activity-card student-settings-card">
+          <form method="post" class="profile-settings-form" data-loading-message="Submitting internship listing...">
+            {% csrf_token %}
+            {% for field in form %}
+              <div class="portal-field">
+                {{ field.label_tag }}{{ field }}
+                {% if field.help_text %}<small class="form-help-text">{{ field.help_text }}</small>{% endif %}
+                {% for error in field.errors %}<span class="field-error" role="alert">{{ error }}</span>{% endfor %}
+              </div>
+            {% endfor %}
+            <button class="portal-submit" type="submit">{{ submit_label }}</button>
+            <a class="small-action-link" href="{% url 'recruiter_opportunities' %}">Cancel</a>
+          </form>
+        </section>
+      </div>
+    </section>
+  </div>
+{% endblock %}

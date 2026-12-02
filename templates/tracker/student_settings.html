@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}Student Settings | Internship Placement Tracker{% endblock %}
+
+{% block content %}
+  <div class="dashboard student-dashboard">
+    {% include "tracker/partials/student_sidebar.html" with active_page="settings" %}
+
+    <section class="dashboard-main">
+      <header class="dashboard-header">
+        <span class="portal-label student-label">Student Portal</span>
+        <div class="header-actions">
+          <div class="user-avatar">{{ request.user.first_name|first|default:"S"|upper }}</div>
+          <span class="header-name">{{ request.user.get_full_name|default:request.user.username }}</span>
+        </div>
+      </header>
+
+      <div class="dashboard-content">
+        <div class="welcome-row">
+          <div class="welcome-icon" aria-hidden="true">⚙</div>
+          <div>
+            <h1>Student settings</h1>
+            <p>Review and update your school and student details.</p>
+          </div>
+        </div>
+
+        <section class="activity-card student-settings-card">
+          <div class="verification-status-note">
+            Your account status remains <strong>{{ student.get_verification_status_display }}</strong> after saving changes.
+          </div>
+          <p class="settings-intro">A supporting school document is optional. Upload a PDF, DOC, or DOCX file if you want to provide evidence of a school change. Coordinators can review uploaded documents.</p>
+
+          <form method="post" enctype="multipart/form-data" class="profile-settings-form" data-loading-message="Saving student details...">
+            {% csrf_token %}
+            {% for field in form %}
+              <div class="portal-field">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.name == "supporting_document" %}
+                  <small>Optional · PDF, DOC, or DOCX · 10 MB maximum</small>
+                {% endif %}
+                {% for error in field.errors %}
+                  <span class="field-error" role="alert">{{ error }}</span>
+                {% endfor %}
+              </div>
+            {% endfor %}
+            <button class="portal-submit" type="submit">Save changes</button>
+          </form>
+        </section>
+      </div>
+    </section>
+  </div>
+{% endblock %}

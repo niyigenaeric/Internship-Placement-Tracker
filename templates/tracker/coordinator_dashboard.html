@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block title %}Coordinator workspace | Internship Placement Tracker{% endblock %}
+
+{% block content %}
+  <div class="dashboard coordinator-dashboard">
+    {% include "tracker/partials/coordinator_sidebar.html" with active_page="dashboard" %}
+    <section class="dashboard-main">
+      <header class="dashboard-header">
+        <span class="portal-label coordinator-label">Coordinator workspace</span>
+        <div class="header-actions"><div class="user-avatar">{{ request.user.first_name|first|default:"C"|upper }}</div><span class="header-name">{{ request.user.get_full_name|default:request.user.username }}</span></div>
+      </header>
+      <div class="dashboard-content coordinator-home">
+        <section class="coordinator-hero">
+          <div><span class="coordinator-eyebrow">PLACEMENT OPERATIONS</span><h1>Coordinator overview</h1><p>Review student access, connect organizations to opportunities, and follow each application through placement.</p></div>
+          <a class="coordinator-primary-link" href="{% url 'coordinator_applications' %}">Open application queue <span aria-hidden="true">&#8594;</span></a>
+        </section>
+
+        {% if pending_student_count %}
+          <aside class="coordinator-review-alert" role="status">
+            <div>
+              <strong>Student verification pending</strong>
+              <p>{{ pending_student_count }} student account{{ pending_student_count|pluralize }} awaiting review</p>
+            </div>
+            <a href="{% url 'coordinator_students' %}">Review pending students</a>
+          </aside>
+        {% endif %}
+
+        <section class="coordinator-workload" aria-labelledby="workload-title">
+          <div class="coordinator-section-heading"><div><span class="coordinator-eyebrow">WORKSPACE SUMMARY</span><h2 id="workload-title">Needs attention</h2></div><span class="coordinator-updated">Live from your records</span></div>
+          <div class="coordinator-queue-grid">
+            <a class="coordinator-queue-card queue-students" href="{% url 'coordinator_students' %}"><span class="queue-card-top"><span>Student approvals</span><span class="queue-arrow" aria-hidden="true">&#8599;</span></span><strong>{{ pending_student_count }}</strong><span class="queue-card-foot">Accounts waiting for verification</span></a>
+            <a class="coordinator-queue-card queue-opportunities" href="{% url 'coordinator_opportunities' %}"><span class="queue-card-top"><span>Internship listings</span><span class="queue-arrow" aria-hidden="true">&#8599;</span></span><strong>{{ pending_opportunity_count }}</strong><span class="queue-card-foot">Recruiter submissions awaiting approval</span></a>
+            <a class="coordinator-queue-card queue-applications" href="{% url 'coordinator_applications' %}"><span class="queue-card-top"><span>Applications</span><span class="queue-arrow" aria-hidden="true">&#8599;</span></span><strong>{{ pending_application_count }}</strong><span class="queue-card-foot">Submitted or under review</span></a>
+            <a class="coordinator-queue-card queue-reports" href="{% url 'coordinator_reports' %}"><span class="queue-card-top"><span>Progress reports</span><span class="queue-arrow" aria-hidden="true">&#8599;</span></span><strong>{{ pending_report_count }}</strong><span class="queue-card-foot">Student updates to read</span></a>
+          </div>
+        </section>
+
+        <section class="coordinator-pipeline" aria-labelledby="pipeline-title">
+          <div class="coordinator-section-heading"><div><span class="coordinator-eyebrow">PLACEMENT LIFECYCLE</span><h2 id="pipeline-title">Manage the workspace</h2></div></div>
+          <div class="pipeline-grid">
+            <a class="pipeline-step" href="{% url 'coordinator_organizations' %}"><span class="pipeline-number">01</span><span class="pipeline-copy"><strong>Organizations</strong><small>{{ organization_count }} partner{% if organization_count != 1 %}s{% endif %} on file</small></span><span class="pipeline-link">Manage &#8594;</span></a>
+            <a class="pipeline-step" href="{% url 'coordinator_opportunities' %}"><span class="pipeline-number">02</span><span class="pipeline-copy"><strong>Internships</strong><small>{{ open_opportunity_count }} open listing{% if open_opportunity_count != 1 %}s{% endif %}</small></span><span class="pipeline-link">Manage &#8594;</span></a>
+            <a class="pipeline-step" href="{% url 'coordinator_applications' %}"><span class="pipeline-number">03</span><span class="pipeline-copy"><strong>Applications</strong><small>{{ application_count }} received</small></span><span class="pipeline-link">Review &#8594;</span></a>
+            <a class="pipeline-step" href="{% url 'coordinator_placements' %}"><span class="pipeline-number">04</span><span class="pipeline-copy"><strong>Placements</strong><small>{{ active_placement_count }} upcoming or active</small></span><span class="pipeline-link">Track &#8594;</span></a>
+            <a class="pipeline-step" href="{% url 'coordinator_reports' %}"><span class="pipeline-number">05</span><span class="pipeline-copy"><strong>Progress reports</strong><small>Monitor student progress</small></span><span class="pipeline-link">Review &#8594;</span></a>
+          </div>
+          <p class="pipeline-note">Accepting an application creates its placement automatically. Recruiters can set or update placement details from Applicants; coordinators can also manage them from Placements.</p>
+        </section>
+
+        {% if school_change_document_count %}<a class="coordinator-evidence-link" href="{% url 'coordinator_students' %}#school-change-documents"><span><strong>Supporting documents available</strong><small>School change evidence uploaded by students</small></span><span>{{ school_change_document_count }} <span aria-hidden="true">&#8594;</span></span></a>{% endif %}
+
+        <section class="activity-card coordinator-activity-card coordinator-recent" id="applications">
+          <div class="card-title"><div><span class="coordinator-eyebrow">LATEST ACTIVITY</span><h2>Recent applications</h2></div><a href="{% url 'coordinator_applications' %}">View all {{ application_count }} &#8594;</a></div>
+          <div class="coordinator-table-wrap">
+            <table class="coordinator-table coordinator-recent-table">
+              <thead><tr><th>Opportunity</th><th>Student and organization</th><th>Status</th><th>Received</th></tr></thead>
+              <tbody>
+                {% for application in applications %}<tr><td><strong>{{ application.opportunity.title }}</strong></td><td><strong>{{ application.student.profile.user.get_full_name|default:application.student.profile.user.email }}</strong><small>{{ application.opportunity.organization.name }}</small></td><td><span class="coordinator-status">{{ application.get_status_display }}</span></td><td>{{ application.applied_at|date:"M j, Y" }}</td></tr>
+                {% empty %}<tr><td colspan="4"><div class="coordinator-empty-state"><span aria-hidden="true">&#10003;</span><strong>You're all caught up</strong><p>No applications have been submitted yet. New applications will appear here.</p><a href="{% url 'coordinator_opportunities' %}">Manage internship listings &#8594;</a></div></td></tr>{% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <div class="coordinator-panel-footer">Showing the latest {{ applications|length }} application{{ applications|length|pluralize }} of {{ application_count }} total.</div>
+        </section>
+      </div>
+    </section>
+  </div>
+{% endblock %}

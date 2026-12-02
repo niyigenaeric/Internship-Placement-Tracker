@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Settings | Recruiter Portal{% endblock %}
+
+{% block content %}
+  <div class="dashboard recruiter-dashboard">
+    {% include "tracker/partials/recruiter_sidebar.html" with active_page="settings" %}
+    <section class="dashboard-main">
+      <header class="dashboard-header">
+        <span class="portal-label recruiter-label">Recruiter workspace</span>
+        <div class="header-actions">{{ request.user.get_full_name|default:request.user.username }}</div>
+      </header>
+      <div class="dashboard-content">
+        <div class="welcome-row">
+          <div class="welcome-icon" aria-hidden="true">&#9881;</div>
+          <div>
+            <h1>Recruiter settings</h1>
+            <p>View the organization login code saved to your account.</p>
+          </div>
+        </div>
+        {% for organization in organizations %}
+          <section class="activity-card student-settings-card">
+            <h2>{{ organization.name }}</h2>
+            <div class="organization-activation-field">
+              <label for="recruiter-code-{{ organization.id }}">Organization login code</label>
+              <input id="recruiter-code-{{ organization.id }}" type="text" readonly value="{{ organization.activation_code }}">
+              <small>This code is saved to your organization account. Sign in with it or your email address and password.</small>
+            </div>
+            {% if organization.address or organization.contact_email or organization.contact_phone %}
+              <div class="settings-intro">
+                {% if organization.address %}<p><strong>Company address:</strong> {{ organization.address }}</p>{% endif %}
+                {% if organization.contact_email %}<p><strong>Account email:</strong> {{ organization.contact_email }}</p>{% endif %}
+                {% if organization.contact_phone %}<p><strong>Company phone:</strong> {{ organization.contact_phone }}</p>{% endif %}
+              </div>
+            {% endif %}
+          </section>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+{% endblock %}

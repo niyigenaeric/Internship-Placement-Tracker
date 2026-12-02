@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}Settings & Guidance | Coordinator Portal{% endblock %}
+
+{% block content %}
+  <div class="dashboard coordinator-dashboard">
+    {% include "tracker/partials/coordinator_sidebar.html" with active_page="guidance" %}
+    <section class="dashboard-main">
+      <header class="dashboard-header">
+        <div>
+          <span class="coordinator-eyebrow">COORDINATOR WORKSPACE</span>
+          <span class="coordinator-header-context">Settings & guidance</span>
+        </div>
+        <div class="header-actions">
+          <div class="user-avatar">{{ request.user.first_name|first|default:"C"|upper }}</div>
+          <span class="header-name">{{ request.user.get_full_name|default:request.user.username }}</span>
+        </div>
+      </header>
+      <div class="dashboard-content coordinator-page-content">
+        <div class="coordinator-page-title">
+          <div>
+            <span class="coordinator-eyebrow">WORKFLOW REFERENCE</span>
+            <h1>Settings & guidance</h1>
+            <p>Use the placement workflow below to keep student records and decisions connected.</p>
+          </div>
+        </div>
+        <div class="coordinator-guidance-grid">
+          <article class="coordinator-guidance-card"><span class="guidance-number">01</span><div><h2>Verify student accounts</h2><p>Review submitted academic details before students can browse and apply for placements.</p><a href="{% url 'coordinator_students' %}">Open student approvals →</a></div></article>
+          <article class="coordinator-guidance-card"><span class="guidance-number">02</span><div><h2>Maintain partner organizations</h2><p>Keep host organization records current before publishing internship opportunities.</p><a href="{% url 'coordinator_organizations' %}">Manage organizations →</a></div></article>
+          <article class="coordinator-guidance-card"><span class="guidance-number">03</span><div><h2>Review internship listings</h2><p>Recruiter-submitted listings stay hidden from students until you approve them. Reject unsuitable listings with a clear reason.</p><a href="{% url 'coordinator_opportunities' %}">Review opportunities →</a></div></article>
+          <article class="coordinator-guidance-card"><span class="guidance-number">04</span><div><h2>Review and place applicants</h2><p>Record an application decision; accepting an application creates a placement automatically. Recruiters can set dates and status during acceptance or update them later.</p><a href="{% url 'coordinator_applications' %}">Open application queue →</a></div></article>
+          <article class="coordinator-guidance-card"><span class="guidance-number">05</span><div><h2>Monitor student progress</h2><p>Read student updates and mark each submitted progress report as reviewed.</p><a href="{% url 'coordinator_reports' %}">Review progress reports →</a></div></article>
+          <article class="coordinator-guidance-card"><span class="guidance-number">06</span><div><h2>Review placement outcomes</h2><p>Track placement dates and status, then use live summaries to review overall activity.</p><a href="{% url 'coordinator_analytics' %}">Open reports & analytics →</a></div></article>
+        </div>
+      </div>
+    </section>
+  </div>
+{% endblock %}

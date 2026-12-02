@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% load socialaccount %}
+
+{% block title %}Create account | Internship Placement Tracker{% endblock %}
+
+{% block content %}
+  <div class="portal-page">
+    <section class="portal-card" aria-labelledby="signup-title">
+      <header class="portal-card-header">
+        <div class="portal-brand"><span class="portal-logo" aria-hidden="true">IP</span><span><strong>InternTrack</strong><small>Internship Placement Portal</small></span></div>
+        <span class="portal-badge" id="signup-portal-badge">Student account</span>
+      </header>
+      <div class="portal-content portal-signup-content">
+        <h1 id="signup-title">Create your account</h1>
+        <p class="portal-intro">Choose how you’ll use the internship tracker.</p>
+        <form method="post" class="portal-form" data-loading-message="Creating your account...">
+          {% csrf_token %}
+          {% for error in form.non_field_errors %}<div class="form-error" role="alert">{{ error }}</div>{% endfor %}
+          <fieldset class="account-choice-fieldset"><legend>Choose your account type</legend><div class="account-choice-grid">
+            <label class="account-choice"><input type="radio" name="account_type" value="student"{% if form.account_type.value != "recruiter" %} checked{% endif %}><span class="account-choice-icon" aria-hidden="true">S</span><span class="account-choice-copy"><strong>Student</strong><small>Find internships and track your applications</small></span></label>
+            <label class="account-choice"><input type="radio" name="account_type" value="recruiter"{% if form.account_type.value == "recruiter" %} checked{% endif %}><span class="account-choice-icon" aria-hidden="true">R</span><span class="account-choice-copy"><strong>Recruiter</strong><small>Review candidates for your organization</small></span></label>
+          </div>{% if form.account_type.errors %}<small class="field-error">{{ form.account_type.errors.0 }}</small>{% endif %}</fieldset>
+          <div class="portal-field">
+            <label for="id_full_name">Full name</label>{{ form.full_name }}
+            {% if form.full_name.errors %}<small class="field-error">{{ form.full_name.errors.0 }}</small>{% endif %}
+          </div>
+          <div class="portal-field">
+            <label for="id_email">Email address</label>{{ form.email }}
+            {% if form.email.errors %}<small class="field-error">{{ form.email.errors.0 }}</small>{% endif %}
+          </div>
+          <div class="recruiter-signup-fields" data-role-field="recruiter">
+            <div class="portal-field"><label for="id_company_name">Company name</label>{{ form.company_name }}{% if form.company_name.errors %}<small class="field-error">{{ form.company_name.errors.0 }}</small>{% endif %}</div>
+            <div class="portal-field"><label for="id_company_address">Company address</label>{{ form.company_address }}{% if form.company_address.errors %}<small class="field-error">{{ form.company_address.errors.0 }}</small>{% endif %}</div>
+            <div class="portal-field"><label for="id_company_phone">Company phone</label>{{ form.company_phone }}{% if form.company_phone.errors %}<small class="field-error">{{ form.company_phone.errors.0 }}</small>{% endif %}</div>
+            <div class="portal-field"><label for="id_company_industry">Industry</label>{{ form.company_industry }}{% if form.company_industry.errors %}<small class="field-error">{{ form.company_industry.errors.0 }}</small>{% endif %}</div>
+            <div class="portal-field"><label for="id_company_website">Company website</label>{{ form.company_website }}{% if form.company_website.errors %}<small class="field-error">{{ form.company_website.errors.0 }}</small>{% endif %}</div>
+            <p class="portal-security">Your organization login code is generated automatically after signup. Save it to use with your password.</p>
+          </div>
+          <div class="student-signup-fields" data-role-field="student">
+            <div class="portal-field"><label for="id_school">School</label>{{ form.school }}{% if form.school.errors %}<small class="field-error">{{ form.school.errors.0 }}</small>{% endif %}</div>
+            <div class="portal-field"><label for="id_student_number">Student number</label>{{ form.student_number }}{% if form.student_number.errors %}<small class="field-error">{{ form.student_number.errors.0 }}</small>{% endif %}</div>
+            <div class="portal-field"><label for="id_program">Program / class</label>{{ form.program }}{% if form.program.errors %}<small class="field-error">{{ form.program.errors.0 }}</small>{% endif %}</div>
+            <div class="portal-field"><label for="id_cohort">Cohort / year</label>{{ form.cohort }}{% if form.cohort.errors %}<small class="field-error">{{ form.cohort.errors.0 }}</small>{% endif %}</div>
+          </div>
+          <div class="portal-field"><label for="signup-password">Password</label><div class="portal-password-input"><input id="signup-password" name="password" type="password" autocomplete="new-password" required><button class="portal-eye" type="button" data-eye="signup-password" aria-label="Show password">Show</button></div>{% if form.password.errors %}<small class="field-error">{{ form.password.errors.0 }}</small>{% endif %}</div>
+          <div class="portal-field"><label for="signup-confirm-password">Confirm password</label><div class="portal-password-input"><input id="signup-confirm-password" name="confirm_password" type="password" autocomplete="new-password" required><button class="portal-eye" type="button" data-eye="signup-confirm-password" aria-label="Show password">Show</button></div>{% if form.confirm_password.errors %}<small class="field-error">{{ form.confirm_password.errors.0 }}</small>{% endif %}</div>
+          <button class="portal-submit" id="signup-submit-button" type="submit">Create account</button>
+        </form>
+        <div id="student-google-signup">
+          <div class="portal-divider"><span>or sign up with</span></div>
+          {% if google_oauth_enabled %}<form method="post" action="{% provider_login_url 'google' %}" class="google-oauth-form" data-loading-message="Connecting to Google...">{% csrf_token %}<button class="google-oauth-button" type="submit"><span class="google-mark" aria-hidden="true">G</span> Sign up with Google</button></form>{% else %}<p class="oauth-setup-note">Google sign-up is unavailable until OAuth credentials are configured.</p>{% endif %}
+        </div>
+        <p class="portal-switch">Already registered? <a href="{% url 'login' %}">Sign in</a></p>
+        <p class="portal-security">Recruiter passwords stay private. Coordinators can see company and account details, but never passwords.</p>
+      </div>
+    </section>
+  </div>
+  <script>
+    (function () {
+      var selectors = document.querySelectorAll('input[name="account_type"]');
+      var badge = document.getElementById("signup-portal-badge");
+      var submitButton = document.getElementById("signup-submit-button");
+      var google = document.getElementById("student-google-signup");
+      function updateAccountFields() {
+        var selected = document.querySelector('input[name="account_type"]:checked');
+        var recruiter = selected && selected.value === "recruiter";
+        selectors.forEach(function (selector) { selector.closest(".account-choice").classList.toggle("selected", selector.checked); });
+        document.querySelectorAll("[data-role-field]").forEach(function (group) {
+          var active = group.dataset.roleField === (recruiter ? "recruiter" : "student");
+          group.hidden = !active;
+          group.querySelectorAll("input,textarea,select").forEach(function (input) {
+            input.disabled = !active;
+            input.required = active && (
+              group.dataset.roleField === "student" ||
+              input.name === "company_name" ||
+              input.name === "company_address"
+            );
+          });
+        });
+        badge.textContent = recruiter ? "Recruiter account" : "Student account";
+        submitButton.textContent = recruiter
+          ? "Create organization account & get code"
+          : "Create account";
+        google.hidden = recruiter;
+      }
+      selectors.forEach(function (selector) { selector.addEventListener("change", updateAccountFields); });
+      updateAccountFields();
+    })();
+  </script>
+{% endblock %}

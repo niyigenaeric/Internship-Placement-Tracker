@@ -1,0 +1,24 @@
+<aside class="sidebar">
+  <a class="sidebar-brand" href="{% url 'student_dashboard' %}">
+    <span class="sidebar-logo">
+      <svg viewBox="0 0 32 32"><path d="M16 3 2 9l14 6 14-6-14-6Zm-9 9v7c0 2 4 5 9 5s9-3 9-5v-7l-9 4-9-4Z"/></svg>
+    </span>
+    <span>Student<br>Portal</span>
+  </a>
+  <nav class="sidebar-nav" aria-label="Student portal navigation">
+    <a class="{% if active_page == 'dashboard' %}active{% endif %}" href="{% url 'student_dashboard' %}"><span class="nav-glyph">⌂</span> Home</a>
+    <a class="{% if active_page == 'settings' %}active{% endif %}" href="{% url 'student_settings' %}"><span class="nav-glyph">⚙</span> Student settings</a>
+    {% if student.verification_status == "verified" %}
+      <a class="{% if active_page == 'opportunities' %}active{% endif %}" href="{% url 'student_opportunities' %}"><span class="nav-glyph">▰</span> Browse internships</a>
+      <a class="{% if active_page == 'applications' %}active{% endif %}" href="{% url 'student_applications' %}"><span class="nav-glyph">✓</span> My applications</a>
+      <a class="{% if active_page == 'placements' %}active{% endif %}" href="{% url 'student_placements' %}"><span class="nav-glyph">◆</span> My placements</a>
+      <a class="{% if active_page == 'reports' %}active{% endif %}" href="{% url 'student_reports' %}"><span class="nav-glyph">▥</span> Progress reports</a>
+    {% endif %}
+  </nav>
+  <div class="sidebar-bottom">
+    <form method="post" action="{% url 'logout' %}" data-loading-message="Signing you out...">
+      {% csrf_token %}
+      <button type="submit"><span class="nav-glyph">↪</span> Logout</button>
+    </form>
+  </div>
+</aside>

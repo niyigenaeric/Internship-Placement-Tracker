@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}Activate recruiter account | Internship Placement Tracker{% endblock %}
+
+{% block content %}
+  <div class="portal-page">
+    <section class="portal-card" aria-labelledby="activate-title">
+      <header class="portal-card-header">
+        <div class="portal-brand"><span class="portal-logo" aria-hidden="true">IP</span><span><strong>InternTrack</strong><small>Organization recruiter</small></span></div>
+        <span class="portal-badge coordinator-badge">Recruiter Portal</span>
+      </header>
+      <div class="portal-content">
+        <h1 id="activate-title">Activate your recruiter account</h1>
+        <p class="portal-intro">Use the one-time code provided by your internship coordinator.</p>
+        <form method="post" class="portal-form" data-loading-message="Activating your recruiter account...">
+          {% csrf_token %}
+          {% for error in form.non_field_errors %}<div class="form-error" role="alert">{{ error }}</div>{% endfor %}
+          {% for field in form %}
+            <div class="portal-field">
+              {{ field.label_tag }}
+              {% if field.name == "password" %}<div class="portal-password-input">{{ field }}<button class="portal-eye" type="button" data-eye="id_password" aria-label="Show password">Show</button></div>{% else %}{{ field }}{% endif %}
+              {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+            </div>
+          {% endfor %}
+          <button class="portal-submit" type="submit">Activate account</button>
+        </form>
+        <p class="portal-switch">Already activated? <a href="{% url 'recruiter_login' %}">Sign in</a></p>
+      </div>
+    </section>
+  </div>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}Complete Student Registration | Internship Placement Tracker{% endblock %}
+
+{% block content %}
+  <div class="portal-page">
+    <section class="portal-card verification-card" aria-labelledby="social-signup-title">
+      <div class="portal-content">
+        <h1 id="social-signup-title">Complete student registration</h1>
+        <p class="portal-intro">Provide your student details so a coordinator can verify your account.</p>
+        <form method="post" class="portal-form" data-loading-message="Submitting your student details...">
+          {% csrf_token %}
+          {% if form.non_field_errors %}
+            <div class="form-error" role="alert">{{ form.non_field_errors }}</div>
+          {% endif %}
+          {% for field in form %}
+            <div class="portal-field">
+              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {% for error in field.errors %}
+                <small class="field-error">{{ error }}</small>
+              {% endfor %}
+            </div>
+          {% endfor %}
+          <button class="portal-submit" type="submit">Submit for review</button>
+        </form>
+      </div>
+    </section>
+  </div>
+{% endblock %}

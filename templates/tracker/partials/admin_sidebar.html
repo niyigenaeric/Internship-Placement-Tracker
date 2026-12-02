@@ -1,0 +1,28 @@
+<aside class="sidebar">
+  <a class="sidebar-brand" href="{% url 'admin_dashboard' %}">
+    <span class="sidebar-logo">
+      <svg viewBox="0 0 32 32"><path d="M16 3 2 9l14 6 14-6-14-6Zm-9 9v7c0 2 4 5 9 5s9-3 9-5v-7l-9 4-9-4Z"/></svg>
+    </span>
+    <span>Admin<br>Panel</span>
+  </a>
+  <nav class="sidebar-nav" aria-label="System administration navigation">
+    <a class="active" href="{% url 'admin_dashboard' %}"><span class="nav-glyph">⌂</span> Admin Panel</a>
+    <a href="{% url 'admin:auth_user_changelist' %}"><span class="nav-glyph">♙</span> Accounts</a>
+    <a href="{% url 'admin:tracker_profile_changelist' %}"><span class="nav-glyph">◉</span> Roles and profiles</a>
+    <a href="{% url 'admin:tracker_organizationmembership_changelist' %}"><span class="nav-glyph">⌂</span> Recruiter access</a>
+    <a href="{% url 'admin:tracker_organization_changelist' %}"><span class="nav-glyph">▦</span> Organizations</a>
+    <a href="{% url 'admin:tracker_opportunity_changelist' %}"><span class="nav-glyph">▰</span> Internships</a>
+    <a href="{% url 'admin:tracker_student_changelist' %}"><span class="nav-glyph">✓</span> Student records</a>
+    <a href="{% url 'admin:tracker_application_changelist' %}"><span class="nav-glyph">▣</span> Applications</a>
+    <a href="{% url 'admin:tracker_placement_changelist' %}"><span class="nav-glyph">◆</span> Placements</a>
+    <a href="{% url 'admin:tracker_progressreport_changelist' %}"><span class="nav-glyph">▥</span> Progress reports</a>
+    <a href="{% url 'admin:index' %}"><span class="nav-glyph">⚙</span> Django Admin</a>
+    <a href="{% url 'coordinator_dashboard' %}"><span class="nav-glyph">▦</span> Coordinator workspace</a>
+  </nav>
+  <div class="sidebar-bottom">
+    <form method="post" action="{% url 'logout' %}" data-loading-message="Signing you out...">
+      {% csrf_token %}
+      <button type="submit"><span class="nav-glyph">↪</span> Logout</button>
+    </form>
+  </div>
+</aside>

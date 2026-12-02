@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}Students | Coordinator Portal{% endblock %}
+
+{% block content %}
+  <div class="dashboard coordinator-dashboard">
+    {% include "tracker/partials/coordinator_sidebar.html" with active_page="students_directory" %}
+    <section class="dashboard-main">
+      <header class="dashboard-header">
+        <div>
+          <span class="coordinator-eyebrow">COORDINATOR WORKSPACE</span>
+          <span class="coordinator-header-context">Student registry</span>
+        </div>
+        <div class="header-actions">
+          <div class="user-avatar">{{ request.user.first_name|first|default:"C"|upper }}</div>
+          <span class="header-name">{{ request.user.get_full_name|default:request.user.username }}</span>
+        </div>
+      </header>
+      <div class="dashboard-content coordinator-page-content">
+        <div class="coordinator-page-title">
+          <div>
+            <span class="coordinator-eyebrow">STUDENT RECORDS</span>
+            <h1>Student directory</h1>
+            <p>Browse registered student profiles and their current verification status.</p>
+          </div>
+          <a class="coordinator-secondary-link" href="{% url 'coordinator_students' %}">Review pending approvals</a>
+        </div>
+        {% url 'coordinator_export_students' as students_export_url %}
+        {% include "tracker/partials/filter_bar.html" with search_placeholder="Search name, student number or school" export_url=students_export_url %}
+        <section class="coordinator-data-panel">
+          <div class="coordinator-table-wrap">
+            <table class="coordinator-table">
+              <thead>
+                <tr>
+                  <th>Student</th>
+                  <th>Student number</th>
+                  <th>School / programme</th>
+                  <th>Cohort</th>
+                  <th>Account status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for student in students %}
+                  <tr>
+                    <td><strong>{{ student.profile.user.get_full_name|default:student.profile.user.email|default:student.profile.user.username }}</strong><small>{{ student.profile.user.email|default:"No email provided" }}</small></td>
+                    <td>{{ student.student_number|default:"—" }}</td>
+                    <td><strong>{{ student.school|default:"School not provided" }}</strong><small>{{ student.program|default:"Programme not provided" }}</small></td>
+                    <td>{{ student.cohort|default:"—" }}</td>
+                    <td><span class="coordinator-status status-{{ student.verification_status }}">{{ student.get_verification_status_display }}</span></td>
+                  </tr>
+                {% empty %}
+                  <tr><td colspan="5"><div class="coordinator-empty-state"><strong>{% if filters.q or filters.status %}No students match these filters{% else %}No student records yet{% endif %}</strong><p>{% if filters.q or filters.status %}Try a different search or clear the filters.{% else %}Student accounts will appear here after signup.{% endif %}</p></div></td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% include "tracker/partials/pagination.html" %}
+          <div class="coordinator-panel-footer">{{ page_obj.paginator.count }} student record{{ page_obj.paginator.count|pluralize }}</div>
+        </section>
+      </div>
+    </section>
+  </div>
+{% endblock %}

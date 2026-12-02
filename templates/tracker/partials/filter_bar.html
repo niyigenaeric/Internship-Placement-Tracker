@@ -1,0 +1,11 @@
+<form class="coordinator-filters" method="get" role="search" data-auto-submit data-no-loading="true">
+  <label class="visually-hidden" for="filter-q">Search</label>
+  <input id="filter-q" type="search" name="q" value="{{ filters.q }}" placeholder="{{ search_placeholder|default:'Search' }} (press / to focus)" autocomplete="off">
+  <label class="visually-hidden" for="filter-status">Status</label>
+  <select id="filter-status" name="status">
+    <option value="">All statuses</option>
+    {% for value, label in status_choices %}<option value="{{ value }}"{% if filters.status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+  {% if filters.q or filters.status %}<a class="coordinator-filter-clear" href="?">Clear filters</a>{% endif %}
+  {% if export_url %}<a class="coordinator-export-link" href="{{ export_url }}{% if query_string %}?{{ query_string }}{% endif %}" download>Download CSV</a>{% endif %}
+</form>

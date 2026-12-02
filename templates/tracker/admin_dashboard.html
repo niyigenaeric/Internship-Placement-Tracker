@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Panel | Internship Placement Tracker{% endblock %}
+
+{% block content %}
+  <div class="dashboard admin-dashboard">
+    {% include "tracker/partials/admin_sidebar.html" %}
+    <section class="dashboard-main">
+      <header class="dashboard-header">
+        <span class="portal-label admin-label">Admin Panel</span>
+        <div class="header-actions">
+          <div class="user-avatar">{{ request.user.first_name|first|default:"A"|upper }}</div>
+          <span class="header-name">{{ request.user.get_full_name|default:request.user.username }}</span>
+        </div>
+      </header>
+      <div class="dashboard-content admin-home">
+        <section class="admin-hero">
+          <div>
+            <span class="admin-eyebrow">SYSTEM GOVERNANCE</span>
+            <h1>System administration</h1>
+            <p>Manage every account, organization, and program record. Use the coordinator workspace for operational review queues.</p>
+          </div>
+          <a class="admin-primary-action" href="{% url 'admin:auth_user_add' %}">Create an account <span aria-hidden="true">+</span></a>
+        </section>
+
+        <section class="admin-overview-section" aria-labelledby="admin-accounts-heading">
+          <div class="admin-section-heading">
+            <div><span class="admin-eyebrow">IDENTITY AND ACCESS</span><h2 id="admin-accounts-heading">Accounts and roles</h2></div>
+            <a href="{% url 'admin:auth_user_changelist' %}">Manage all accounts <span aria-hidden="true">→</span></a>
+          </div>
+          <div class="admin-summary-grid">
+            <a class="admin-metric-card" href="{% url 'admin:auth_user_changelist' %}"><span>Total accounts</span><strong>{{ user_count }}</strong><small>{{ superuser_count }} system administrator{{ superuser_count|pluralize }}</small></a>
+            <a class="admin-metric-card" href="{% url 'admin:tracker_profile_changelist' %}?role__exact=coordinator"><span>Coordinators</span><strong>{{ coordinator_count }}</strong><small>Role profiles</small></a>
+            <a class="admin-metric-card" href="{% url 'admin:tracker_profile_changelist' %}?role__exact=recruiter"><span>Organization recruiters</span><strong>{{ recruiter_count }}</strong><small>Role profiles</small></a>
+            <a class="admin-metric-card" href="{% url 'admin:tracker_student_changelist' %}"><span>Students</span><strong>{{ student_count }}</strong><small>{{ pending_student_count }} awaiting verification</small></a>
+          </div>
+        </section>
+
+        <section class="admin-overview-section" aria-labelledby="admin-workload-heading">
+          <div class="admin-section-heading">
+            <div><span class="admin-eyebrow">PROGRAM-WIDE STATUS</span><h2 id="admin-workload-heading">Operational overview</h2></div>
+            <a href="{% url 'coordinator_dashboard' %}">Open coordinator workspace <span aria-hidden="true">→</span></a>
+          </div>
+          <div class="admin-workload-grid">
+            <a class="admin-workload-card" href="{% url 'coordinator_students' %}"><span>Student reviews</span><strong>{{ pending_student_count }}</strong><small>Waiting for verification</small></a>
+            <a class="admin-workload-card" href="{% url 'coordinator_opportunities' %}"><span>Internships to review</span><strong>{{ pending_opportunity_count }}</strong><small>{{ open_opportunity_count }} currently open</small></a>
+            <a class="admin-workload-card" href="{% url 'coordinator_applications' %}"><span>Applications in review</span><strong>{{ pending_application_count }}</strong><small>{{ accepted_application_count }} accepted</small></a>
+            <a class="admin-workload-card" href="{% url 'coordinator_placements' %}"><span>Active placements</span><strong>{{ active_placement_count }}</strong><small>{{ placement_count }} total placement records</small></a>
+            <a class="admin-workload-card" href="{% url 'coordinator_reports' %}"><span>Reports to review</span><strong>{{ pending_report_count }}</strong><small>Student progress updates</small></a>
+          </div>
+        </section>
+
+        <section class="admin-control-section" aria-labelledby="admin-controls-heading">
+          <div class="admin-section-heading">
+            <div><span class="admin-eyebrow">FULL SYSTEM ACCESS</span><h2 id="admin-controls-heading">Management tools</h2></div>
+            <a class="admin-open-link" href="{% url 'admin:index' %}">Open Django Admin <span aria-hidden="true">↗</span></a>
+          </div>
+          <div class="admin-control-grid">
+            <article class="admin-control-card">
+              <span class="admin-control-number">01</span>
+              <h3>Accounts and permissions</h3>
+              <p>Create accounts, update access roles, and manage which recruiters belong to each organization.</p>
+              <div class="admin-control-links">
+                <a href="{% url 'admin:auth_user_add' %}">Create account</a>
+                <a href="{% url 'admin:auth_user_changelist' %}">Manage accounts</a>
+                <a href="{% url 'admin:tracker_profile_changelist' %}">Manage roles</a>
+                <a href="{% url 'admin:tracker_organizationmembership_changelist' %}">Recruiter access</a>
+              </div>
+            </article>
+            <article class="admin-control-card">
+              <span class="admin-control-number">02</span>
+              <h3>Organizations and internships</h3>
+              <p>Maintain partner organizations and oversee every internship listing across the system.</p>
+              <div class="admin-control-links">
+                <a href="{% url 'admin:tracker_organization_add' %}">Add organization</a>
+                <a href="{% url 'admin:tracker_organization_changelist' %}">Manage organizations</a>
+                <a href="{% url 'admin:tracker_recruiterinvite_changelist' %}">Recruiter invitations</a>
+                <a href="{% url 'admin:tracker_opportunity_changelist' %}">Manage internships</a>
+                <a href="{% url 'coordinator_opportunities' %}">Review submissions</a>
+              </div>
+            </article>
+            <article class="admin-control-card">
+              <span class="admin-control-number">03</span>
+              <h3>Applications and placements</h3>
+              <p>Inspect application decisions, placement outcomes, and progress report history.</p>
+              <div class="admin-control-links">
+                <a href="{% url 'admin:tracker_application_changelist' %}">All applications</a>
+                <a href="{% url 'admin:tracker_placement_changelist' %}">All placements</a>
+                <a href="{% url 'admin:tracker_progressreport_changelist' %}">Progress reports</a>
+                <a href="{% url 'admin:tracker_applicationstatushistory_changelist' %}">Decision history</a>
+              </div>
+            </article>
+            <article class="admin-control-card">
+              <span class="admin-control-number">04</span>
+              <h3>Student records and documents</h3>
+              <p>Review student records and manage supporting documents and platform notifications.</p>
+              <div class="admin-control-links">
+                <a href="{% url 'admin:tracker_student_changelist' %}">Student records</a>
+                <a href="{% url 'admin:tracker_document_changelist' %}">Documents</a>
+                <a href="{% url 'admin:tracker_notification_changelist' %}">Notifications</a>
+                <a href="{% url 'admin:tracker_internshipquestion_changelist' %}">Student questions</a>
+                <a href="{% url 'admin:tracker_internshiprequest_changelist' %}">Internship requests</a>
+                <a href="{% url 'coordinator_students' %}">Student verification</a>
+              </div>
+            </article>
+          </div>
+        </section>
+      </div>
+    </section>
+  </div>
+{% endblock %}

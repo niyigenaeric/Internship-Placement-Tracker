@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+
+{% block title %}Browse Internships | Student Portal{% endblock %}
+
+{% block content %}
+  <div class="dashboard student-dashboard">
+    {% include "tracker/partials/student_sidebar.html" with active_page="opportunities" %}
+    <section class="dashboard-main">
+      <header class="dashboard-header">
+        <span class="portal-label student-label">Student Portal</span>
+        <div class="header-actions">{{ request.user.get_full_name|default:request.user.username }}</div>
+      </header>
+      <div class="dashboard-content">
+        <div class="welcome-row">
+          <div class="welcome-icon" aria-hidden="true">▦</div>
+          <div><h1>Internship calendar</h1><p>Explore current openings from organizations in your student portal.</p></div>
+        </div>
+        <div class="student-opportunities-layout">
+          <section class="student-opportunity-results" aria-label="Open internships">
+            <div class="opportunity-filter-panel">
+              <div class="opportunity-filter-controls">
+                <div class="opportunity-filter-field opportunity-filter-search">
+                  <label for="opportunity-search">Search opportunities</label>
+                  <input id="opportunity-search" type="search" placeholder="Title, organization, or location">
+                </div>
+                <div class="opportunity-filter-field">
+                  <label for="opportunity-location-filter">Location</label>
+                  <select id="opportunity-location-filter">
+                    <option value="">All locations</option>
+                  </select>
+                </div>
+                <div class="opportunity-filter-field">
+                  <label for="opportunity-organization-filter">Organization</label>
+                  <select id="opportunity-organization-filter">
+                    <option value="">All organizations</option>
+                  </select>
+                </div>
+                <button class="opportunity-filter-reset" id="clear-opportunity-filters" type="button">Clear filters</button>
+              </div>
+              <p class="opportunity-filter-count" role="status" aria-live="polite">
+                Showing <span id="opportunity-results-count">{{ opportunities|length }}</span>
+                current opportunit{% if opportunities|length != 1 %}ies{% else %}y{% endif %}
+              </p>
+            </div>
+            <div class="opportunity-calendar-wrap">
+              <table class="opportunity-calendar">
+                <thead>
+                  <tr>
+                    <th scope="col">Closing date</th>
+                    <th scope="col">Opportunity</th>
+                    <th scope="col">Organization</th>
+                    <th scope="col">Location</th>
+                    <th scope="col">Slots</th>
+                    <th scope="col"><span class="visually-hidden">Application</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for opportunity in opportunities %}
+                    <tr
+                      class="opportunity-calendar-row"
+                      data-opportunity-row
+                      data-search="{{ opportunity.title }} {{ opportunity.organization.name }} {{ opportunity.organization.industry }} {{ opportunity.location }}"
+                      data-organization="{{ opportunity.organization.name }}"
+                      data-location="{{ opportunity.location }}"
+                    >
+                      <td class="opportunity-calendar-date">
+                        {% if opportunity.closes_at %}
+                          <time datetime="{{ opportunity.closes_at|date:'c' }}">{{ opportunity.closes_at|date:"M j, Y" }}</time>
+                          <small>Deadline</small>
+                        {% else %}
+                          <span class="opportunity-no-deadline">Not specified</span>
+                          <small>Closing date</small>
+                        {% endif %}
+                      </td>
+                      <td class="opportunity-calendar-title">
+                        <strong>{{ opportunity.title }}</strong>
+                        <details class="calendar-description">
+                          <summary>Role details</summary>
+                          <p>{{ opportunity.description|linebreaksbr }}</p>
+                        </details>
+                      </td>
+                      <td class="opportunity-calendar-organization">
+                        <strong>{{ opportunity.organization.name }}</strong>
+                        <small>{{ opportunity.organization.industry|default:"Organization" }}</small>
+                      </td>
+                      <td>{{ opportunity.location|default:"Not specified" }}</td>
+                      <td class="opportunity-calendar-slots">{{ opportunity.slots }}</td>
+                      <td class="opportunity-calendar-action">
+                        {% if opportunity.id in applied_opportunity_ids %}
+                          <span class="already-applied">Applied</span>
+                        {% else %}
+                          <a class="portal-submit opportunity-action" href="{% url 'student_opportunity_detail' opportunity.id %}">View</a>
+                        {% endif %}
+                      </td>
+                    </tr>
+                  {% empty %}
+                    <tr>
+                      <td class="opportunity-calendar-empty" colspan="6">
+                        <strong>No open internships right now</strong>
+                        <span>Check back later for new opportunities from the coordinator.</span>
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            <p class="opportunity-filter-empty" id="opportunity-filter-empty" role="status" hidden>
+              No opportunities match your search. Try clearing a filter.
+            </p>
+          </section>
+          <aside class="management-card student-request-card" aria-labelledby="student-request-title">
+            <h2 id="student-request-title">Request an internship</h2>
+            <p>Tell an organization what kind of internship you are seeking. You can send {{ requests_remaining }} more request{% if requests_remaining != 1 %}s{% endif %} in the next 7 days.</p>
+            {% if request_form.fields.organization.queryset %}
+              <form method="post" action="{% url 'student_request_internship' %}" class="management-form" data-loading-message="Sending internship request...">
+                {% csrf_token %}
+                {% for error in request_form.non_field_errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
+                {% for field in request_form %}
+                  <div class="portal-field">
+                    {{ field.label_tag }}{{ field }}
+                    {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                  </div>
+                {% endfor %}
+                <button class="portal-submit" type="submit" {% if not requests_remaining %}disabled{% endif %}>Send request</button>
+              </form>
+            {% else %}
+              <p class="empty-portal-state">No recruiter organizations are available for internship requests yet.</p>
+            {% endif %}
+          </aside>
+        </div>
+        <section class="management-card student-request-history-card">
+          <h2>Your internship requests</h2>
+          <div class="management-list">
+            {% for internship_request in internship_requests %}
+              <article class="management-list-item">
+                <div>
+                  <strong>{{ internship_request.organization.name }} · {{ internship_request.get_status_display }}</strong>
+                  <span>{{ internship_request.message|linebreaksbr }}</span>
+                  {% if internship_request.response %}<small>Recruiter response: {{ internship_request.response|linebreaksbr }}</small>{% endif %}
+                  {% if internship_request.invited_opportunity %}<a class="small-action-link" href="{% url 'student_applications' %}">View your application</a>{% endif %}
+                </div>
+              </article>
+            {% empty %}
+              <p class="empty-portal-state">You have not sent any internship requests.</p>
+            {% endfor %}
+          </div>
+        </section>
+        <script>
+          (function () {
+            var rows = Array.from(document.querySelectorAll("[data-opportunity-row]"));
+            var search = document.getElementById("opportunity-search");
+            var locationFilter = document.getElementById("opportunity-location-filter");
+            var organizationFilter = document.getElementById("opportunity-organization-filter");
+            var clearButton = document.getElementById("clear-opportunity-filters");
+            var resultCount = document.getElementById("opportunity-results-count");
+            var noMatches = document.getElementById("opportunity-filter-empty");
+
+            function populateFilter(select, key) {
+              var values = Array.from(new Set(rows.map(function (row) {
+                return row.dataset[key].trim();
+              }).filter(Boolean))).sort(function (left, right) {
+                return left.localeCompare(right);
+              });
+              values.forEach(function (value) {
+                var option = document.createElement("option");
+                option.value = value;
+                option.textContent = value;
+                select.appendChild(option);
+              });
+            }
+
+            function filterOpportunities() {
+              var query = search.value.trim().toLocaleLowerCase();
+              var location = locationFilter.value;
+              var organization = organizationFilter.value;
+              var visibleCount = 0;
+
+              rows.forEach(function (row) {
+                var matchesSearch = !query ||
+                  row.dataset.search.toLocaleLowerCase().includes(query);
+                var matchesLocation = !location ||
+                  row.dataset.location === location;
+                var matchesOrganization = !organization ||
+                  row.dataset.organization === organization;
+                var visible = matchesSearch && matchesLocation && matchesOrganization;
+                row.hidden = !visible;
+                if (visible) visibleCount++;
+              });
+
+              resultCount.textContent = String(visibleCount);
+              noMatches.hidden = rows.length === 0 || visibleCount > 0;
+            }
+
+            populateFilter(locationFilter, "location");
+            populateFilter(organizationFilter, "organization");
+            search.addEventListener("input", filterOpportunities);
+            locationFilter.addEventListener("change", filterOpportunities);
+            organizationFilter.addEventListener("change", filterOpportunities);
+            clearButton.addEventListener("click", function () {
+              search.value = "";
+              locationFilter.value = "";
+              organizationFilter.value = "";
+              filterOpportunities();
+              search.focus();
+            });
+          })();
+        </script>
+      </div>
+    </section>
+  </div>
+{% endblock %}

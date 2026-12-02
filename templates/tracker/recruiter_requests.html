@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}Internship requests | Recruiter Portal{% endblock %}
+
+{% block content %}
+  <div class="dashboard recruiter-dashboard">
+    {% include "tracker/partials/recruiter_sidebar.html" with active_page="requests" %}
+    <section class="dashboard-main">
+      <header class="dashboard-header">
+        <span class="portal-label recruiter-label">Recruiter workspace</span>
+        <div class="header-actions">{{ request.user.get_full_name|default:request.user.username }}</div>
+      </header>
+      <div class="dashboard-content coordinator-home">
+        <div class="welcome-row">
+          <div><span class="coordinator-eyebrow">STUDENT REQUESTS</span><h1>Internship requests</h1><p>Invite a student to an open listing or decline their request. Invitations create a normal application.</p></div>
+        </div>
+        <section class="management-card management-wide-card">
+          <div class="management-list">
+            {% for row in request_rows %}
+              <article class="recruiter-applicant-card">
+                <div class="application-review-heading">
+                  <div>
+                    <span class="recruiter-org-name">{{ row.request.organization.name }}</span>
+                    <h2>{{ row.request.student.profile.user.get_full_name|default:row.request.student.profile.user.email }}</h2>
+                    <p>{{ row.request.student.program|default:"Program not provided" }} · {{ row.request.student.cohort|default:"Cohort not provided" }}</p>
+                  </div>
+                  <span class="application-status">{{ row.request.get_status_display }}</span>
+                </div>
+                <div class="cover-letter"><strong>Student's request</strong><p>{{ row.request.message|linebreaksbr }}</p></div>
+                {% if row.request.status == "pending" %}
+                  <form method="post" action="{% url 'recruiter_respond_internship_request' row.request.id %}" class="recruiter-decision-form" data-loading-message="Sending your response...">
+                    {% csrf_token %}
+                    {% for field in row.form %}
+                      <div class="portal-field">
+                        {{ field.label_tag }}{{ field }}
+                        {% if field.name == "opportunity" and not field.field.queryset %}<small>No open internship with available slots can be selected right now.</small>{% endif %}
+                        {% for error in field.errors %}<span class="field-error" role="alert">{{ error }}</span>{% endfor %}
+                      </div>
+                    {% endfor %}
+                    <button class="portal-submit" type="submit">Send response</button>
+                  </form>
+                {% else %}
+                  {% if row.request.response %}<p class="recruiter-rejection-note"><strong>Your response:</strong> {{ row.request.response|linebreaksbr }}</p>{% endif %}
+                  {% if row.request.invited_opportunity %}<p>Application created for {{ row.request.invited_opportunity.title }}.</p>{% endif %}
+                {% endif %}
+              </article>
+            {% empty %}
+              <p class="empty-portal-state">No students have requested internships from your organization.</p>
+            {% endfor %}
+          </div>
+        </section>
+      </div>
+    </section>
+  </div>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% load static %}
+<aside class="sidebar" data-live-counts-url="{% url 'coordinator_live_counts' %}">
+  <a class="sidebar-brand" href="{% url 'coordinator_dashboard' %}">
+    <span class="sidebar-logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 2 9l14 6 14-6-14-6Zm-9 9v7c0 2 4 5 9 5s9-3 9-5v-7l-9 4-9-4Z"/></svg></span>
+    <span><strong>InternTrack</strong><small>Placement workspace</small></span>
+  </a>
+  <div class="sidebar-section-label">Workspace</div>
+  <nav class="sidebar-nav" aria-label="Coordinator portal navigation">
+    <a class="{% if active_page == 'dashboard' %}active{% endif %}" href="{% url 'coordinator_dashboard' %}"><span class="nav-glyph" aria-hidden="true">&#8962;</span> Dashboard</a>
+    <a class="{% if active_page == 'students_directory' %}active{% endif %}" href="{% url 'coordinator_student_directory' %}"><span class="nav-glyph" aria-hidden="true">&#9817;</span> Students</a>
+    <a class="{% if active_page == 'organizations' %}active{% endif %}" href="{% url 'coordinator_organizations' %}"><span class="nav-glyph" aria-hidden="true">&#9638;</span> Organizations</a>
+    <a class="{% if active_page == 'opportunities' %}active{% endif %}" data-count-key="pending_opportunity_count" href="{% url 'coordinator_opportunities' %}"><span class="nav-glyph" aria-hidden="true">&#9644;</span> Internship opportunities{% if pending_opportunity_count %}<span class="nav-count">{{ pending_opportunity_count }}</span>{% endif %}</a>
+    <a class="{% if active_page == 'students' %}active{% endif %}" data-count-key="pending_student_count" href="{% url 'coordinator_students' %}"><span class="nav-glyph" aria-hidden="true">&#10003;</span> Student approvals{% if pending_student_count %}<span class="nav-count">{{ pending_student_count }}</span>{% endif %}</a>
+    <a class="{% if active_page == 'applications' %}active{% endif %}" data-count-key="pending_application_count" href="{% url 'coordinator_applications' %}"><span class="nav-glyph" aria-hidden="true">&#9635;</span> Applications{% if pending_application_count %}<span class="nav-count">{{ pending_application_count }}</span>{% endif %}</a>
+    <a class="{% if active_page == 'placements' %}active{% endif %}" href="{% url 'coordinator_placements' %}"><span class="nav-glyph" aria-hidden="true">&#9670;</span> Placements</a>
+    <a class="{% if active_page == 'progress' %}active{% endif %}" data-count-key="pending_report_count" href="{% url 'coordinator_reports' %}"><span class="nav-glyph" aria-hidden="true">&#9618;</span> Progress reports{% if pending_report_count %}<span class="nav-count">{{ pending_report_count }}</span>{% endif %}</a>
+    <a class="{% if active_page == 'analytics' %}active{% endif %}" href="{% url 'coordinator_analytics' %}"><span class="nav-glyph" aria-hidden="true">&#9635;</span> Reports &amp; analytics</a>
+  </nav>
+  <div class="sidebar-section-label">Administration</div>
+  <nav class="sidebar-nav" aria-label="Coordinator administration">
+    <a class="{% if active_page == 'guidance' %}active{% endif %}" href="{% url 'coordinator_guidance' %}"><span class="nav-glyph" aria-hidden="true">&#9881;</span> Settings &amp; guidance</a>
+    {% if request.user.is_superuser %}<a href="{% url 'admin_dashboard' %}"><span class="nav-glyph" aria-hidden="true">&#9881;</span> Admin Panel</a>{% endif %}
+  </nav>
+  <div class="sidebar-bottom"><form method="post" action="{% url 'logout' %}" data-loading-message="Signing you out...">{% csrf_token %}<button type="submit"><span class="nav-glyph" aria-hidden="true">&#8617;</span> Logout</button></form></div>
+</aside>
+<script src="{% static 'js/coordinator-live.js' %}" defer></script>

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}Internship questions | Recruiter Portal{% endblock %}
+
+{% block content %}
+  <div class="dashboard recruiter-dashboard">
+    {% include "tracker/partials/recruiter_sidebar.html" with active_page="questions" %}
+    <section class="dashboard-main">
+      <header class="dashboard-header">
+        <span class="portal-label recruiter-label">Recruiter workspace</span>
+        <div class="header-actions">{{ request.user.get_full_name|default:request.user.username }}</div>
+      </header>
+      <div class="dashboard-content coordinator-home">
+        <div class="welcome-row">
+          <div><span class="coordinator-eyebrow">STUDENT QUESTIONS</span><h1>Questions about your internships</h1><p>Answers are visible to all students viewing that listing. Keep contact details out of replies.</p></div>
+        </div>
+        <section class="management-card management-wide-card">
+          <div class="management-list">
+            {% for row in question_rows %}
+              <article class="recruiter-applicant-card">
+                <div class="application-review-heading">
+                  <div>
+                    <span class="recruiter-org-name">{{ row.question.opportunity.organization.name }} · {{ row.question.opportunity.title }}</span>
+                    <h2>{{ row.question.student.profile.user.get_full_name|default:row.question.student.profile.user.email }}</h2>
+                    <p>{{ row.question.student.program|default:"Program not provided" }} · Asked {{ row.question.asked_at|date:"M j, Y H:i" }}</p>
+                  </div>
+                  <span class="application-status">{% if row.question.answered_at %}Answered{% else %}Needs answer{% endif %}</span>
+                </div>
+                <div class="cover-letter"><strong>Student question</strong><p>{{ row.question.question|linebreaksbr }}</p></div>
+                <form method="post" action="{% url 'recruiter_answer_question' row.question.id %}" class="recruiter-decision-form" data-loading-message="Publishing answer...">
+                  {% csrf_token %}
+                  {% for field in row.form %}
+                    <div class="portal-field">
+                      {{ field.label_tag }}{{ field }}
+                      {% for error in field.errors %}<span class="field-error" role="alert">{{ error }}</span>{% endfor %}
+                    </div>
+                  {% endfor %}
+                  <button class="portal-submit" type="submit">{% if row.question.answered_at %}Update answer{% else %}Publish answer{% endif %}</button>
+                </form>
+              </article>
+            {% empty %}
+              <p class="empty-portal-state">No students have asked questions about your listings.</p>
+            {% endfor %}
+          </div>
+        </section>
+      </div>
+    </section>
+  </div>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}Progress Reports | Student Portal{% endblock %}
+
+{% block content %}
+  <div class="dashboard student-dashboard">
+    {% include "tracker/partials/student_sidebar.html" with active_page="reports" %}
+    <section class="dashboard-main">
+      <header class="dashboard-header"><span class="portal-label student-label">Student Portal</span><div class="header-actions">{{ request.user.get_full_name|default:request.user.username }}</div></header>
+      <div class="dashboard-content">
+        <div class="welcome-row"><div class="welcome-icon" aria-hidden="true">▥</div><div><h1>Progress reports</h1><p>Submit updates for your active placements and review coordinator feedback.</p></div></div>
+        <section class="management-card management-wide-card">
+          <h2>Submit a progress report</h2>
+          {% if has_active_placement %}
+            <form method="post" class="management-form" data-loading-message="Submitting report...">
+              {% csrf_token %}
+              {% for field in form %}
+                <div class="portal-field">
+                  {{ field.label_tag }}{{ field }}
+                  {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                </div>
+              {% endfor %}
+              <button class="portal-submit" type="submit">Submit report</button>
+            </form>
+          {% else %}
+            <p class="empty-portal-state">Reports are available after a coordinator marks one of your placements active.</p>
+          {% endif %}
+        </section>
+        <section class="management-card management-wide-card">
+          <h2>Submitted reports</h2>
+          <div class="management-list">
+            {% for report in reports %}
+              <article class="report-card">
+                <div class="application-review-heading">
+                  <div><h3>{{ report.title }}</h3><p>{{ report.placement.application.opportunity.title }}</p></div>
+                  <span class="application-status">{{ report.get_status_display }}</span>
+                </div>
+                <div class="report-content">{{ report.content|linebreaks }}</div>
+                <time class="application-date">Submitted {{ report.submitted_at|date:"M j, Y" }}</time>
+              </article>
+            {% empty %}
+              <p class="empty-portal-state">You have not submitted any progress reports.</p>
+            {% endfor %}
+          </div>
+        </section>
+      </div>
+    </section>
+  </div>
+{% endblock %}

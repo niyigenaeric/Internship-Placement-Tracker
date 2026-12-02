@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+
+{% block title %}Home | Internship Placement Tracker{% endblock %}
+
+{% block content %}
+  <div class="dashboard student-dashboard">
+    {% include "tracker/partials/student_sidebar.html" with active_page="dashboard" %}
+
+    <section class="dashboard-main">
+      <header class="dashboard-header">
+        <span class="portal-label student-label">Student Portal</span>
+        <div class="header-actions">
+          <div class="notification-control">
+            <button type="button" class="notification-button" id="notification-toggle" aria-expanded="false" aria-controls="notification-panel" aria-label="Open notification panel{% if unread_notification_count %}, {{ unread_notification_count }} unread{% endif %}">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg>
+              {% if unread_notification_count %}<span class="notification-count">{{ unread_notification_count }}</span>{% endif %}
+            </button>
+            <section class="notification-panel" id="notification-panel" aria-labelledby="notification-panel-title" hidden>
+              <div class="notification-panel-heading">
+                <h2 id="notification-panel-title">Notifications</h2>
+                <span>{{ unread_notification_count }} unread</span>
+              </div>
+              {% if unread_notification_count %}
+                <form method="post" action="{% url 'mark_all_notifications_read' %}" class="notification-mark-all" data-no-loading="true">
+                  {% csrf_token %}
+                  <button type="submit">Mark all as read</button>
+                </form>
+              {% endif %}
+              <div class="notification-list">
+                {% for notification in notifications %}
+                  <article class="notification-item{% if not notification.read_at %} unread{% endif %}">
+                    <div class="notification-heading">
+                      <strong>{{ notification.title }}</strong>
+                      <time>{{ notification.created_at|date:"M j, Y H:i" }}</time>
+                    </div>
+                    <p>{{ notification.body }}</p>
+                    {% if notification.read_at %}
+                      <span class="notification-read-status">Read</span>
+                    {% else %}
+                      <form method="post" action="{% url 'mark_notification_read' notification.id %}" class="notification-mark-one" data-no-loading="true">
+                        {% csrf_token %}
+                        <button type="submit">Mark as read</button>
+                      </form>
+                    {% endif %}
+                  </article>
+                {% empty %}
+                  <p class="empty-portal-state">You do not have any notifications yet.</p>
+                {% endfor %}
+              </div>
+            </section>
+          </div>
+          <div class="user-avatar">{{ request.user.first_name|first|default:"S"|upper }}</div>
+          <span class="header-name">{{ request.user.get_full_name|default:request.user.username }}</span>
+        </div>
+      </header>
+
+      <div class="dashboard-content">
+        {% if active_notification %}
+          <aside class="notification-popup" id="notification-popup" role="status" aria-live="polite">
+            <div class="notification-popup-content">
+              <span class="notification-popup-label">New notification</span>
+              <strong>{{ active_notification.title }}</strong>
+              <p>{{ active_notification.body }}</p>
+              <a href="{% url 'student_settings' %}">Go to settings to edit personal details</a>
+            </div>
+            <button type="button" class="notification-popup-hide" data-dismiss-notification>Hide</button>
+          </aside>
+        {% endif %}
+        {% if student.verification_status == "pending" %}
+          <section class="verification-notice pending-notice" role="status">
+            <span class="verification-status-pill">Unverified · Pending review</span>
+            <div>
+              <strong>Your account is awaiting verification</strong>
+              <p>Your dashboard is available while a coordinator reviews your student details. Student features will unlock after approval.</p>
+            </div>
+          </section>
+        {% elif student.verification_status == "rejected" %}
+          <section class="verification-notice rejected-notice" role="status">
+            <span class="verification-status-pill">Unverified · Not approved</span>
+            <div>
+              <strong>Your student details were not approved</strong>
+              <p>Your dashboard is available, but student features remain locked. Contact your school coordinator for help.</p>
+            </div>
+          </section>
+        {% endif %}
+        <div class="welcome-row">
+          <div class="welcome-icon" aria-hidden="true">🎓</div>
+          <div>
+            <h1>Home</h1>
+            <p>Welcome, {{ request.user.first_name|default:"Student" }}. Find current internships and track your progress here.</p>
+          </div>
+        </div>
+
+        <div class="summary-grid portal-summary-grid">
+          <article class="summary-card">
+            <span class="summary-icon briefcase">▰</span>
+            <div><small>Open Internships</small><strong>{{ open_opportunity_count }}</strong></div>
+          </article>
+          <article class="summary-card">
+            <span class="summary-icon success">✓</span>
+            <div><small>My Applications</small><strong>{{ application_count }}</strong></div>
+          </article>
+          <article class="summary-card">
+            <span class="summary-icon trophy">◆</span>
+            <div><small>My Placements</small><strong>{{ placement_count }}</strong></div>
+          </article>
+          <article class="summary-card">
+            <span class="summary-icon chart">▥</span>
+            <div><small>Progress Reports</small><strong>{{ progress_report_count }}</strong></div>
+          </article>
+        </div>
+
+        {% if student.verification_status == "verified" %}
+          <section class="activity-card available-internships-card" aria-label="Currently available internships">
+            <div class="card-title">
+              <h2>Currently available internships</h2>
+              <span class="section-count">{{ open_opportunity_count }} open</span>
+              <a href="{% url 'student_opportunities' %}">Browse all <b>→</b></a>
+            </div>
+            <div class="opportunity-calendar-wrap">
+              <table class="opportunity-calendar">
+                <thead>
+                  <tr>
+                    <th scope="col">Closing date</th>
+                    <th scope="col">Internship</th>
+                    <th scope="col">Organization</th>
+                    <th scope="col">Location</th>
+                    <th scope="col">Slots</th>
+                    <th scope="col"><span class="visually-hidden">Application</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for opportunity in open_opportunities %}
+                    <tr>
+                      <td class="opportunity-calendar-date">
+                        {% if opportunity.closes_at %}
+                          <time datetime="{{ opportunity.closes_at|date:'c' }}">{{ opportunity.closes_at|date:"M j, Y" }}</time>
+                          <small>Deadline</small>
+                        {% else %}
+                          <span class="opportunity-no-deadline">Not specified</span>
+                          <small>Closing date</small>
+                        {% endif %}
+                      </td>
+                      <td class="opportunity-calendar-title">
+                        <strong>{{ opportunity.title }}</strong>
+                        <details class="calendar-description">
+                          <summary>Role details</summary>
+                          <p>{{ opportunity.description|linebreaksbr }}</p>
+                        </details>
+                      </td>
+                      <td class="opportunity-calendar-organization">
+                        <strong>{{ opportunity.organization.name }}</strong>
+                        <small>{{ opportunity.organization.industry|default:"Organization" }}</small>
+                      </td>
+                      <td>{{ opportunity.location|default:"Not specified" }}</td>
+                      <td class="opportunity-calendar-slots">{{ opportunity.slots }}</td>
+                      <td class="opportunity-calendar-action">
+                        {% if opportunity.id in applied_opportunity_ids %}
+                          <span class="already-applied">Applied</span>
+                        {% endif %}
+                        <a class="portal-submit opportunity-action" href="{% url 'student_opportunity_detail' opportunity.id %}">
+                          {% if opportunity.id in applied_opportunity_ids %}View{% else %}Apply{% endif %}
+                        </a>
+                      </td>
+                    </tr>
+                  {% empty %}
+                    <tr>
+                      <td class="opportunity-calendar-empty" colspan="6">
+                        <strong>No open internships right now</strong>
+                        <span>Check back later for new opportunities.</span>
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        {% endif %}
+
+        <div class="dashboard-bottom">
+          <section class="activity-card" id="applications">
+            <div class="card-title">
+              <h2>My Applications</h2>
+              <span class="section-count">{{ pending_application_count }} in progress</span>
+              <a href="{% url 'student_applications' %}">View all <b>→</b></a>
+            </div>
+            <div class="activity-list">
+              {% for application in applications %}
+                <div class="activity-item">
+                  <span class="activity-dot application-dot">↗</span>
+                  <strong>{{ application.opportunity.title }}</strong>
+                  <time>{{ application.get_status_display }} · {{ application.applied_at|date:"M j, Y" }}</time>
+                </div>
+              {% empty %}
+                <div class="empty-portal-state">You have not submitted any applications yet.</div>
+              {% endfor %}
+            </div>
+          </section>
+
+          <section class="quick-card placement-card" id="placements">
+            <h2>My Placements</h2>
+            {% for placement in placements %}
+              <article class="placement-item">
+                <strong>{{ placement.application.opportunity.title }}</strong>
+                <span>{{ placement.get_status_display }}</span>
+              </article>
+            {% empty %}
+              <p class="empty-portal-state">Your confirmed placements will appear here.</p>
+            {% endfor %}
+            <a class="small-action-link" href="{% url 'student_placements' %}">View all placements</a>
+          </section>
+        </div>
+
+        <section class="student-details-card">
+          <h2>My Student Details</h2>
+          <dl class="student-details">
+            <div><dt>School</dt><dd>{{ student.school|default:"Not provided" }}</dd></div>
+            <div><dt>Student number</dt><dd>{{ student.student_number|default:"Not provided" }}</dd></div>
+            <div><dt>Program / class</dt><dd>{{ student.program|default:"Not provided" }}</dd></div>
+            <div><dt>Cohort / year</dt><dd>{{ student.cohort|default:"Not provided" }}</dd></div>
+            {% if student.system_code %}
+              <div><dt>System login code</dt><dd>{{ student.system_code }}</dd></div>
+            {% endif %}
+          </dl>
+          <a class="student-details-edit-link" href="{% url 'student_settings' %}">Go to settings to edit personal details</a>
+        </section>
+      </div>
+    </section>
+  </div>
+{% endblock %}

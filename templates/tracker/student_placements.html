@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}My Placements | Student Portal{% endblock %}
+
+{% block content %}
+  <div class="dashboard student-dashboard">
+    {% include "tracker/partials/student_sidebar.html" with active_page="placements" %}
+    <section class="dashboard-main">
+      <header class="dashboard-header"><span class="portal-label student-label">Student Portal</span><div class="header-actions">{{ request.user.get_full_name|default:request.user.username }}</div></header>
+      <div class="dashboard-content">
+        <div class="welcome-row"><div class="welcome-icon" aria-hidden="true">◆</div><div><h1>My placements</h1><p>Track the status and dates of your accepted internships.</p></div></div>
+        <section class="management-card management-wide-card">
+          <div class="management-list">
+            {% for placement in placements %}
+              <article class="application-review-card">
+                <div class="application-review-heading">
+                  <div><h2>{{ placement.application.opportunity.title }}</h2><p>{{ placement.application.opportunity.organization.name }}</p></div>
+                  <span class="application-status">{{ placement.get_status_display }}</span>
+                </div>
+                <p class="management-hint">
+                  {% if placement.start_date %}Starts {{ placement.start_date|date:"M j, Y" }}{% else %}Start date to be confirmed{% endif %}
+                  {% if placement.end_date %} · Ends {{ placement.end_date|date:"M j, Y" }}{% endif %}
+                </p>
+              </article>
+            {% empty %}
+              <p class="empty-portal-state">You do not have a placement yet. Accepted applications will appear here.</p>
+            {% endfor %}
+          </div>
+        </section>
+        <section class="management-card management-wide-card">
+          <h2>Progress reports</h2>
+          {% for report in reports %}
+            <article class="report-card">
+              <div class="application-review-heading"><h3>{{ report.title }}</h3><span class="application-status">{{ report.get_status_display }}</span></div>
+              <p>{{ report.placement.application.opportunity.title }} · {{ report.submitted_at|date:"M j, Y" }}</p>
+            </article>
+          {% empty %}
+            <p class="empty-portal-state">No progress reports submitted yet.</p>
+          {% endfor %}
+          <a class="small-action-link" href="{% url 'student_reports' %}">Go to progress reports</a>
+        </section>
+      </div>
+    </section>
+  </div>
+{% endblock %}

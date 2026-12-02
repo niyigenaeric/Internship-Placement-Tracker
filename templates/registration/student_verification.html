@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}Student Verification | Internship Placement Tracker{% endblock %}
+
+{% block content %}
+  <div class="portal-page">
+    <section class="portal-card verification-card" aria-labelledby="verification-title">
+      <div class="portal-content">
+        <h1 id="verification-title">Student account review</h1>
+        {% if student and student.verification_status == "rejected" %}
+          <p class="portal-intro">We could not verify your student details. Your dashboard is available, but student features remain locked. Please contact your school coordinator for help.</p>
+        {% else %}
+          <p class="portal-intro">Your account is pending review. You can access your dashboard while a coordinator checks your school and student details. Student features unlock after approval.</p>
+        {% endif %}
+        {% if student %}
+          <dl class="verification-details">
+            <div><dt>School</dt><dd>{{ student.school }}</dd></div>
+            <div><dt>Student number</dt><dd>{{ student.student_number }}</dd></div>
+            <div><dt>Program / class</dt><dd>{{ student.program }}</dd></div>
+            <div><dt>Cohort / year</dt><dd>{{ student.cohort }}</dd></div>
+            <div><dt>Status</dt><dd>{{ student.get_verification_status_display }}</dd></div>
+          </dl>
+          <a class="verification-dashboard-link" href="{% url 'student_dashboard' %}">Go to dashboard</a>
+        {% else %}
+          <p class="form-error" role="alert">No student record is linked to this account. Contact a coordinator.</p>
+        {% endif %}
+        <form method="post" action="{% url 'logout' %}" data-loading-message="Signing you out...">
+          {% csrf_token %}
+          <button class="portal-submit" type="submit">Sign Out</button>
+        </form>
+      </div>
+    </section>
+  </div>
+{% endblock %}
