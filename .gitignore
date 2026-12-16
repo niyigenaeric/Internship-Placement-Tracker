@@ -1,7 +1,12 @@
 .env
+.env.local
 .venv/
 venv/
 __pycache__/
+frontend/node_modules/
+frontend/dist/
+frontend/.env.local
+frontend/.env.production.local
 *.py[cod]
 *$py.class
 

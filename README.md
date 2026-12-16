@@ -204,21 +204,182 @@ Tests always run on a temporary SQLite database, never on your Supabase data.
 With `-UseSqlite`, the setup script first migrates the local `db.sqlite3` file
 for development; back it up first if it contains data you need.
 
-## Deploying to Vercel
+## Split deployment: Vercel frontend, Render backend, Supabase
 
-Vercel detects Django from `manage.py` and the `WSGI_APPLICATION` setting, so no
-`vercel.json` is required. Before deploying:
+The target layout is a Vite/React frontend on Vercel, the Django app/API on
+Render, and PostgreSQL plus private file storage on Supabase. The frontend is
+being migrated in stages. The existing Django templates remain available on
+Render and are not replaced until the SPA reaches feature parity; the current
+SPA provides sign-in and account status only.
 
-1. Push the project to GitHub and import it in Vercel.
-2. Add every variable from `.env` in **Vercel > Settings > Environment
-   Variables** (never commit `.env`). Use `DJANGO_DEBUG=False`.
-3. Add your Vercel address to the Google OAuth **Authorized redirect URIs**:
-   `https://YOUR-APP.vercel.app/accounts/google/login/callback/`
-4. Uploads need object storage because Vercel's disk is temporary: create a
-   private Supabase Storage bucket and set the `SUPABASE_S3_*` variables.
-5. Run `python manage.py migrate` against the Supabase database, then run
-   `sql/01_lock_down_public_api.sql`.
+Use custom domains under the same parent domain for the frontend and API, such
+as `app.example.com` and `api.example.com`. This lets the browser send the
+Django session cookie as a same-site credential. Default `vercel.app` and
+`onrender.com` domains are cross-site and may be blocked by browser third-party
+cookie policies.
 
-`settings.py` now trusts the `*.vercel.app` host, sets the proxy HTTPS header
-(without it the HTTPS redirect loops), serves static files with WhiteNoise, and
-reads email and storage settings from the environment.
+### Prepare Supabase
+
+1. Create a PostgreSQL project. Copy the **Session pooler** values from
+   **Connect** and use `DB_SSLMODE=require`.
+2. Create a **private** Storage bucket for application documents.
+3. Copy the bucket's S3 endpoint, access key, secret key, and region from
+   **Storage > S3 connection details**. Do not use a Supabase publishable or
+   service-role API key as an S3 credential.
+4. After migrations have created the Django tables, run
+   `sql/01_lock_down_public_api.sql` in the Supabase SQL editor.
+
+### Deploy the Django backend to Render
+
+1. Push the repository to GitHub and create a Render Blueprint from the
+   repository. Render reads [render.yaml](render.yaml), installs Python
+   dependencies, collects static files, and starts Gunicorn.
+2. Configure the `sync: false` variables in the Render dashboard:
+
+   ```dotenv
+   DB_USER=<session-pooler-username-from-supabase>
+   DB_PASSWORD=<supabase-database-password>
+   DB_HOST=<session-pooler-host-from-supabase>
+   SUPABASE_S3_BUCKET=<private-bucket-name>
+   SUPABASE_S3_ENDPOINT=<S3-endpoint-from-supabase>
+   SUPABASE_S3_ACCESS_KEY=<S3-access-key>
+   SUPABASE_S3_SECRET_KEY=<S3-secret-key>
+   SUPABASE_S3_REGION=<S3-region-from-supabase>
+   DJANGO_ALLOWED_HOSTS=api.example.com
+   DJANGO_CSRF_TRUSTED_ORIGINS=https://app.example.com,https://api.example.com
+   CORS_ALLOWED_ORIGINS=https://app.example.com
+   SESSION_COOKIE_DOMAIN=.example.com
+   CSRF_COOKIE_DOMAIN=.example.com
+   ```
+
+   Render generates `DJANGO_SECRET_KEY`; the Blueprint sets production mode
+   and PostgreSQL defaults. Never commit production credentials. Leave both
+   cookie `SAMESITE` settings at `Lax` for sibling custom domains. If you use
+   the provider domains instead, setting both to `None` is required but does
+   not avoid browser third-party-cookie restrictions.
+3. Add `api.example.com` as a custom domain to Render and configure its DNS.
+   The Render hostname is added to Django's allowed hosts automatically.
+4. Run `python manage.py migrate` once using the production environment, then
+   create the initial administrator with `python manage.py createsuperuser`.
+   Do not run migrations as part of every deployment. Take a database backup
+   before subsequent production migrations.
+5. If Google sign-in remains in use during migration, configure the OAuth
+   callback as `https://api.example.com/accounts/google/login/callback/` and
+   set `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET` on Render.
+
+### Deploy the SPA to Vercel
+
+1. Import the same GitHub repository as a Vercel project and set its **Root
+   Directory** to `frontend`. Vercel uses `npm run build` and `dist` by
+   default; [frontend/vercel.json](frontend/vercel.json) enables SPA route
+   fallback.
+2. Add `VITE_API_BASE_URL=https://api.example.com` and
+   `VITE_LEGACY_APP_URL=https://api.example.com` for Production. Add the exact
+   Vercel preview origins to Render's `CORS_ALLOWED_ORIGINS` and
+   `DJANGO_CSRF_TRUSTED_ORIGINS` only if those previews should use the
+   production API.
+3. Add `app.example.com` as a Vercel custom domain and configure its DNS.
+   Keep allowed CORS origins narrow; do not use `*` with session cookies.
+
+The SPA auth API exposes `/api/health/`, `/api/auth/csrf/`, `/api/auth/login/`,
+`/api/auth/logout/`, and `/api/auth/me/`; the existing `/api/me/` and read
+endpoints retain their previous behavior. Session authentication uses Django's
+CSRF protection and cross-origin credentials. The frontend
+currently has only the sign-in/account-status experience; the role portals and
+their write workflows still use Django templates on Render.
+
+For local development, run Django on port 8000 and use `npm run dev` from
+`frontend`; Vite proxies `/api` to Django. See
+[frontend/.env.example](frontend/.env.example) for the production API URL.
+Configure `EMAIL_*` on Render for password resets and outbound email.
+
+## Legacy deployment: Django hosted on Vercel (not current setup)
+
+The following instructions apply only if you choose to host the entire Django
+application on Vercel instead of the split Render/Vercel deployment above.
+
+Vercel detects this Django project from `manage.py` and `WSGI_APPLICATION`.
+No custom `vercel.json`, start command, or `collectstatic` build command is
+needed. Vercel builds and serves static assets from the CDN. Django still needs
+external persistent services for the database and uploaded documents.
+
+### Choose plans
+
+* **Demo or evaluation:** Vercel Hobby ($0) plus Supabase Free ($0) can be used
+  to try the deployment, subject to each provider's current usage limits.
+  Supabase Free projects may pause after 7 days of inactivity and include
+  limited database and file storage, so this is not a dependable always-on
+  production setup.
+* **Real school or organization use:** use a paid database plan so the project
+  does not pause and has production backup/support options. At the time this
+  section was updated, Supabase Pro starts at $25/month and Vercel Pro at
+  $20/month; verify current pricing and usage billing before subscribing.
+  Vercel Hobby has monthly usage limits and may pause deployments that exceed
+  them. These prices exclude taxes and any overages or add-ons.
+
+### Prepare Supabase
+
+1. Create a PostgreSQL project and copy the **Session pooler** connection
+   values from **Connect**. Use `DB_SSLMODE=require`.
+2. In **Storage**, create a **private** bucket for application documents.
+3. Open the Storage S3 connection details and copy its endpoint, access key,
+   secret key, and region. Do not use a Supabase publishable or service-role
+   API key as an S3 credential.
+4. After the database is initialized, run `sql/01_lock_down_public_api.sql`
+   from the Supabase SQL editor.
+
+### Deploy from GitHub
+
+1. Push the project to GitHub, import the repository in Vercel, and deploy
+   using the detected Django settings. The default production branch is `main`.
+2. In **Vercel > Project > Settings > Environment Variables**, set the
+   following for **Production** (and Preview too, if preview deployments need
+   to connect to a separate test database and bucket):
+
+   ```dotenv
+   DJANGO_SECRET_KEY=<generated-long-random-secret>
+   DJANGO_DEBUG=False
+   DB_ENGINE=postgresql
+   DB_NAME=postgres
+   DB_USER=<session-pooler-username-from-supabase>
+   DB_PASSWORD=<supabase-database-password>
+   DB_HOST=<session-pooler-host-from-supabase>
+   DB_PORT=5432
+   DB_SSLMODE=require
+   DB_CONNECT_TIMEOUT=15
+   SUPABASE_S3_BUCKET=<private-bucket-name>
+   SUPABASE_S3_ENDPOINT=<S3-endpoint-from-supabase>
+   SUPABASE_S3_ACCESS_KEY=<S3-access-key>
+   SUPABASE_S3_SECRET_KEY=<S3-secret-key>
+   SUPABASE_S3_REGION=<S3-region-from-supabase>
+   ```
+
+   Generate the Django secret locally with
+   `python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"`.
+   Do not add production secrets to Git. `VERCEL_URL` and the standard
+   `*.vercel.app` host/CSRF settings are detected automatically. For a custom
+   domain, also set `DJANGO_ALLOWED_HOSTS` to include the domain and
+   `DJANGO_CSRF_TRUSTED_ORIGINS=https://your-domain.example`.
+3. If Google sign-in is enabled, set `GOOGLE_OAUTH_CLIENT_ID` and
+   `GOOGLE_OAUTH_CLIENT_SECRET`. Add
+   `https://YOUR-APP.vercel.app/accounts/google/login/callback/` to the Google
+   OAuth client's authorized redirect URIs.
+4. Run production migrations once after configuring the environment and
+   before accepting traffic. With the Vercel CLI installed and the project
+   linked, pull Production variables locally and migrate:
+
+   ```powershell
+   vercel env pull .env.local --environment=production
+   python manage.py migrate
+   python manage.py createsuperuser
+   ```
+
+   `.env.local` is ignored by Git and loaded by Django settings. These commands
+   change the production database; back it up before future migrations. Do not
+   run migrations as part of every build or Preview deployment.
+
+Vercel terminates HTTPS; the project recognizes its forwarded HTTPS header.
+Production startup intentionally fails with a clear configuration error if
+Vercel is missing its PostgreSQL or persistent file-storage settings. Email
+delivery also needs an SMTP provider; configure the `EMAIL_*` variables for
+password reset email and other outbound email features.

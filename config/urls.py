@@ -12,9 +12,28 @@ from tracker.coordinator_tools import (
 from tracker.forms import UnifiedAuthenticationForm
 from tracker.api import (
     api_applications,
+    api_csrf_token,
+    api_health,
+    api_login,
+    api_logout,
+    api_auth_me,
     api_me,
     api_opportunities,
     api_placements,
+)
+from tracker.student_api import (
+    student_applications_api,
+    student_apply_api,
+    student_dashboard_api,
+    student_internship_request_api,
+    student_notification_read_api,
+    student_notifications_read_all_api,
+    student_opportunities_api,
+    student_opportunity_detail_api,
+    student_placements_api,
+    student_question_api,
+    student_reports_api,
+    student_settings_api,
 )
 from tracker.views import (
     admin_dashboard,
@@ -73,10 +92,63 @@ from tracker.views import (
 )
 
 urlpatterns = [
+    path("api/health/", api_health, name="api_health"),
+    path("api/auth/csrf/", api_csrf_token, name="api_csrf_token"),
+    path("api/auth/login/", api_login, name="api_login"),
+    path("api/auth/logout/", api_logout, name="api_logout"),
+    path("api/auth/me/", api_auth_me, name="api_auth_me"),
     path("api/me/", api_me, name="api_me"),
     path("api/opportunities/", api_opportunities, name="api_opportunities"),
     path("api/applications/", api_applications, name="api_applications"),
     path("api/placements/", api_placements, name="api_placements"),
+    path("api/student/dashboard/", student_dashboard_api, name="api_student_dashboard"),
+    path(
+        "api/student/opportunities/",
+        student_opportunities_api,
+        name="api_student_opportunities",
+    ),
+    path(
+        "api/student/opportunities/<int:opportunity_id>/",
+        student_opportunity_detail_api,
+        name="api_student_opportunity_detail",
+    ),
+    path(
+        "api/student/opportunities/<int:opportunity_id>/apply/",
+        student_apply_api,
+        name="api_student_apply",
+    ),
+    path(
+        "api/student/opportunities/<int:opportunity_id>/questions/",
+        student_question_api,
+        name="api_student_question",
+    ),
+    path(
+        "api/student/internship-requests/",
+        student_internship_request_api,
+        name="api_student_internship_request",
+    ),
+    path(
+        "api/student/applications/",
+        student_applications_api,
+        name="api_student_applications",
+    ),
+    path(
+        "api/student/placements/",
+        student_placements_api,
+        name="api_student_placements",
+    ),
+    path("api/student/reports/", student_reports_api, name="api_student_reports"),
+    path("api/student/settings/", student_settings_api, name="api_student_settings"),
+    path(
+        "api/student/notifications/<int:notification_id>/read/",
+        student_notification_read_api,
+        name="api_student_notification_read",
+    ),
+    path(
+        "api/student/notifications/read-all/",
+        student_notifications_read_all_api,
+        name="api_student_notifications_read_all",
+    ),
     path("admin/", admin.site.urls),
     path("accounts/signup/", signup, name="signup"),
     path(

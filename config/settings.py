@@ -5,6 +5,7 @@ from dotenv import load_dotenv
 from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / ".env.local")
 load_dotenv(BASE_DIR / ".env")
 
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
@@ -36,6 +37,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "django.contrib.sites",
+    "corsheaders",
     "allauth",
     "allauth.account",
     "allauth.socialaccount",
@@ -44,6 +46,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "corsheaders.middleware.CorsMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -75,7 +78,27 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "config.wsgi.application"
 
+IS_VERCEL = os.getenv("VERCEL") == "1"
+IS_RENDER = os.getenv("RENDER", "").lower() == "true"
+IS_HOSTED_PRODUCTION = (IS_VERCEL or IS_RENDER) and not DEBUG
 DB_ENGINE = os.getenv("DB_ENGINE", "postgresql").lower()
+if IS_HOSTED_PRODUCTION:
+    if DB_ENGINE != "postgresql":
+        raise ImproperlyConfigured(
+            "Hosted production requires DB_ENGINE=postgresql. "
+            "Use an external PostgreSQL database such as Supabase."
+        )
+    _missing_database_settings = [
+        name
+        for name in ("DB_NAME", "DB_USER", "DB_PASSWORD", "DB_HOST")
+        if not os.getenv(name)
+    ]
+    if _missing_database_settings:
+        raise ImproperlyConfigured(
+            "Hosted production is missing database environment variables: "
+            + ", ".join(_missing_database_settings)
+        )
+
 if DB_ENGINE == "postgresql":
     DATABASES = {
         "default": {
@@ -165,10 +188,10 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 
 # ---------------------------------------------------------------------------
-# Deployment hardening (Vercel + Supabase)
+# Deployment hardening (Vercel/Render + Supabase)
 # ---------------------------------------------------------------------------
 
-# Vercel exposes the deployment host names through environment variables.
+# Vercel and Render expose deployment host names through environment variables.
 for _vercel_host in (
     os.getenv("VERCEL_URL"),
     os.getenv("VERCEL_BRANCH_URL"),
@@ -176,9 +199,12 @@ for _vercel_host in (
 ):
     if _vercel_host and _vercel_host not in ALLOWED_HOSTS:
         ALLOWED_HOSTS.append(_vercel_host)
+_render_host = os.getenv("RENDER_EXTERNAL_HOSTNAME")
+if _render_host and _render_host not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(_render_host)
 
-# Django 4+ rejects form posts from origins it does not trust. Add your own
-# custom domain with DJANGO_CSRF_TRUSTED_ORIGINS=https://tracker.example.com
+# Add the Vercel origin and API domain with
+# DJANGO_CSRF_TRUSTED_ORIGINS=https://app.example.com,https://api.example.com.
 CSRF_TRUSTED_ORIGINS = [
     origin.strip()
     for origin in os.getenv("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",")
@@ -187,10 +213,25 @@ CSRF_TRUSTED_ORIGINS = [
 CSRF_TRUSTED_ORIGINS += [
     f"https://{host}" for host in ALLOWED_HOSTS if host.endswith(".vercel.app")
 ]
+CORS_ALLOWED_ORIGINS = [
+    origin.strip().rstrip("/")
+    for origin in os.getenv("CORS_ALLOWED_ORIGINS", "").split(",")
+    if origin.strip()
+]
+if DEBUG and not CORS_ALLOWED_ORIGINS:
+    CORS_ALLOWED_ORIGINS = [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ]
+CSRF_TRUSTED_ORIGINS += CORS_ALLOWED_ORIGINS
+CORS_ALLOW_CREDENTIALS = True
+SESSION_COOKIE_SAMESITE = os.getenv("SESSION_COOKIE_SAMESITE", "Lax")
+CSRF_COOKIE_SAMESITE = os.getenv("CSRF_COOKIE_SAMESITE", SESSION_COOKIE_SAMESITE)
+SESSION_COOKIE_DOMAIN = os.getenv("SESSION_COOKIE_DOMAIN") or None
+CSRF_COOKIE_DOMAIN = os.getenv("CSRF_COOKIE_DOMAIN") or SESSION_COOKIE_DOMAIN
 
 if not DEBUG:
-    # Vercel terminates HTTPS and forwards the original scheme in this header.
-    # Without it, SECURE_SSL_REDIRECT above causes an endless redirect loop.
+    # Render/Vercel terminate HTTPS and forward the original scheme.
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 # Static files: WhiteNoise serves CSS/JS straight from Django. It is added only
@@ -205,11 +246,15 @@ else:
     # Serve from static/ directly so Vercel needs no collectstatic build step.
     WHITENOISE_USE_FINDERS = True
 
-# Uploads (school-change evidence, documents). Vercel's file system is
-# temporary, so uploads must live in object storage in production. Set the
-# SUPABASE_S3_* variables (see .env.example) and install django-storages[s3].
+# Uploads (school-change evidence, documents). Hosted filesystems are
+# temporary, so uploads must live in object storage in production.
 MEDIA_URL = "media/"
 SUPABASE_S3_BUCKET = os.getenv("SUPABASE_S3_BUCKET", "")
+if IS_HOSTED_PRODUCTION and not SUPABASE_S3_BUCKET:
+    raise ImproperlyConfigured(
+        "Hosted production requires SUPABASE_S3_BUCKET and the Supabase S3 "
+        "credentials so uploaded documents persist between requests."
+    )
 if SUPABASE_S3_BUCKET:
     _missing = [
         name
@@ -217,6 +262,7 @@ if SUPABASE_S3_BUCKET:
             "SUPABASE_S3_ENDPOINT",
             "SUPABASE_S3_ACCESS_KEY",
             "SUPABASE_S3_SECRET_KEY",
+            "SUPABASE_S3_REGION",
         )
         if not os.getenv(name)
     ]
@@ -233,7 +279,8 @@ if SUPABASE_S3_BUCKET:
                 "endpoint_url": os.environ["SUPABASE_S3_ENDPOINT"],
                 "access_key": os.environ["SUPABASE_S3_ACCESS_KEY"],
                 "secret_key": os.environ["SUPABASE_S3_SECRET_KEY"],
-                "region_name": os.getenv("SUPABASE_S3_REGION", "us-east-1"),
+                "region_name": os.environ["SUPABASE_S3_REGION"],
+                "addressing_style": "path",
                 "default_acl": None,
                 "querystring_auth": True,
                 "file_overwrite": False,
