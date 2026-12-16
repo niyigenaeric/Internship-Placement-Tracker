@@ -10,6 +10,12 @@ from tracker.coordinator_tools import (
     coordinator_live_counts,
 )
 from tracker.forms import UnifiedAuthenticationForm
+from tracker.api import (
+    api_applications,
+    api_me,
+    api_opportunities,
+    api_placements,
+)
 from tracker.views import (
     admin_dashboard,
     coordinator_applications,
@@ -67,6 +73,10 @@ from tracker.views import (
 )
 
 urlpatterns = [
+    path("api/me/", api_me, name="api_me"),
+    path("api/opportunities/", api_opportunities, name="api_opportunities"),
+    path("api/applications/", api_applications, name="api_applications"),
+    path("api/placements/", api_placements, name="api_placements"),
     path("admin/", admin.site.urls),
     path("accounts/signup/", signup, name="signup"),
     path(

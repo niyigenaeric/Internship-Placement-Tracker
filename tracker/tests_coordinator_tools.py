@@ -160,6 +160,54 @@ class CsvExportTests(CoordinatorToolsTestCase):
 
 
 class JsonEndpointTests(CoordinatorToolsTestCase):
+    def test_student_portal_apis_return_role_scoped_data(self):
+        student_user, student = self.make_student("api-student", "S-API")
+        application = self.apply(student)
+        Placement.objects.create(application=application)
+        self.client.force_login(student_user)
+
+        opportunities = self.client.get("/api/opportunities/")
+        applications = self.client.get("/api/applications/")
+        placements = self.client.get("/api/placements/")
+        me = self.client.get("/api/me/")
+
+        self.assertEqual(opportunities.status_code, 200)
+        self.assertEqual(opportunities["Cache-Control"], "no-store")
+        opportunity_rows = opportunities.json()["opportunities"]
+        self.assertEqual(len(opportunity_rows), 1)
+        self.assertTrue(opportunity_rows[0]["applied"])
+
+        self.assertEqual(applications.status_code, 200)
+        self.assertEqual(len(applications.json()["applications"]), 1)
+        self.assertEqual(placements.status_code, 200)
+        self.assertEqual(len(placements.json()["placements"]), 1)
+        self.assertEqual(me.status_code, 200)
+        self.assertEqual(me.json()["role"], "student")
+        self.assertEqual(me.json()["student"]["verification_status"], "verified")
+
+    def test_api_endpoints_require_authentication(self):
+        for url in [
+            "/api/me/",
+            "/api/opportunities/",
+            "/api/applications/",
+            "/api/placements/",
+        ]:
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertEqual(response.status_code, 302)
+                self.assertIn("login", response["Location"])
+
+    def test_api_endpoints_reject_post(self):
+        self.client.force_login(self.coordinator)
+        for url in [
+            "/api/me/",
+            "/api/opportunities/",
+            "/api/applications/",
+            "/api/placements/",
+        ]:
+            with self.subTest(url=url):
+                self.assertEqual(self.client.post(url).status_code, 405)
+
     def test_chart_data_summarises_live_records(self):
         _, student = self.make_student("chart-student", "S-CHART")
         self.apply(student)

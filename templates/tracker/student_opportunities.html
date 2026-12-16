@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Browse Internships | Student Portal{% endblock %}
 
@@ -42,7 +43,7 @@
                 current opportunit{% if opportunities|length != 1 %}ies{% else %}y{% endif %}
               </p>
             </div>
-            <div class="opportunity-calendar-wrap">
+            <div class="opportunity-calendar-wrap" data-opportunities-url="{% url 'api_opportunities' %}">
               <table class="opportunity-calendar">
                 <thead>
                   <tr>
@@ -145,66 +146,7 @@
             {% endfor %}
           </div>
         </section>
-        <script>
-          (function () {
-            var rows = Array.from(document.querySelectorAll("[data-opportunity-row]"));
-            var search = document.getElementById("opportunity-search");
-            var locationFilter = document.getElementById("opportunity-location-filter");
-            var organizationFilter = document.getElementById("opportunity-organization-filter");
-            var clearButton = document.getElementById("clear-opportunity-filters");
-            var resultCount = document.getElementById("opportunity-results-count");
-            var noMatches = document.getElementById("opportunity-filter-empty");
-
-            function populateFilter(select, key) {
-              var values = Array.from(new Set(rows.map(function (row) {
-                return row.dataset[key].trim();
-              }).filter(Boolean))).sort(function (left, right) {
-                return left.localeCompare(right);
-              });
-              values.forEach(function (value) {
-                var option = document.createElement("option");
-                option.value = value;
-                option.textContent = value;
-                select.appendChild(option);
-              });
-            }
-
-            function filterOpportunities() {
-              var query = search.value.trim().toLocaleLowerCase();
-              var location = locationFilter.value;
-              var organization = organizationFilter.value;
-              var visibleCount = 0;
-
-              rows.forEach(function (row) {
-                var matchesSearch = !query ||
-                  row.dataset.search.toLocaleLowerCase().includes(query);
-                var matchesLocation = !location ||
-                  row.dataset.location === location;
-                var matchesOrganization = !organization ||
-                  row.dataset.organization === organization;
-                var visible = matchesSearch && matchesLocation && matchesOrganization;
-                row.hidden = !visible;
-                if (visible) visibleCount++;
-              });
-
-              resultCount.textContent = String(visibleCount);
-              noMatches.hidden = rows.length === 0 || visibleCount > 0;
-            }
-
-            populateFilter(locationFilter, "location");
-            populateFilter(organizationFilter, "organization");
-            search.addEventListener("input", filterOpportunities);
-            locationFilter.addEventListener("change", filterOpportunities);
-            organizationFilter.addEventListener("change", filterOpportunities);
-            clearButton.addEventListener("click", function () {
-              search.value = "";
-              locationFilter.value = "";
-              organizationFilter.value = "";
-              filterOpportunities();
-              search.focus();
-            });
-          })();
-        </script>
+        <script src="{% static 'js/student-opportunities-api.js' %}" defer></script>
       </div>
     </section>
   </div>

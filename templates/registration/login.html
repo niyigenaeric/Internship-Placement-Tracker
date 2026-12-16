@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% load socialaccount %}
 
 {% block title %}Sign in | Internship Placement Tracker{% endblock %}
@@ -7,7 +8,7 @@
   <div class="portal-page">
     <section class="portal-card" aria-labelledby="login-title">
       <header class="portal-card-header">
-        <div class="portal-brand"><span class="portal-logo" aria-hidden="true">IP</span><span><strong>InternTrack</strong><small>Internship Placement Tracker</small></span></div>
+        <div class="portal-brand"><span class="portal-logo" aria-hidden="true"><img src="{% static 'images/internship-placement-tracker-logo.png' %}" alt=""></span><span><strong>InternTrack</strong><small>Internship Placement Tracker</small></span></div>
         <span class="portal-badge">Secure sign in</span>
       </header>
       <div class="portal-content">

@@ -1,8 +1,7 @@
+{% load static %}
 <aside class="sidebar">
   <a class="sidebar-brand" href="{% url 'admin_dashboard' %}">
-    <span class="sidebar-logo">
-      <svg viewBox="0 0 32 32"><path d="M16 3 2 9l14 6 14-6-14-6Zm-9 9v7c0 2 4 5 9 5s9-3 9-5v-7l-9 4-9-4Z"/></svg>
-    </span>
+    <span class="sidebar-logo"><img src="{% static 'images/internship-placement-tracker-logo.png' %}" alt=""></span>
     <span>Admin<br>Panel</span>
   </a>
   <nav class="sidebar-nav" aria-label="System administration navigation">

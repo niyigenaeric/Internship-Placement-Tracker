@@ -1,7 +1,7 @@
 {% load static %}
 <aside class="sidebar" data-live-counts-url="{% url 'coordinator_live_counts' %}">
   <a class="sidebar-brand" href="{% url 'coordinator_dashboard' %}">
-    <span class="sidebar-logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 2 9l14 6 14-6-14-6Zm-9 9v7c0 2 4 5 9 5s9-3 9-5v-7l-9 4-9-4Z"/></svg></span>
+    <span class="sidebar-logo"><img src="{% static 'images/internship-placement-tracker-logo.png' %}" alt=""></span>
     <span><strong>InternTrack</strong><small>Placement workspace</small></span>
   </a>
   <div class="sidebar-section-label">Workspace</div>
