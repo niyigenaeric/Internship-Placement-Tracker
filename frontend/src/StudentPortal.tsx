@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 
 import { ApiError, apiFetch, legacyAppUrl } from "./api";
+import PortalShell, { type PortalNavigationItem } from "./PortalShell";
 
 type User = {
   id: number;
@@ -167,13 +168,13 @@ type StudentPortalProps = {
   onSessionExpired: () => void;
 };
 
-const navigation: { page: Page; label: string }[] = [
-  { page: "home", label: "Home" },
-  { page: "opportunities", label: "Internships" },
-  { page: "applications", label: "Applications" },
-  { page: "placements", label: "Placements" },
-  { page: "reports", label: "Progress reports" },
-  { page: "settings", label: "Settings" },
+const navigation: PortalNavigationItem<Page>[] = [
+  { page: "home", label: "Home", glyph: "⌂" },
+  { page: "settings", label: "Student settings", glyph: "⚙" },
+  { page: "opportunities", label: "Browse internships", glyph: "▰" },
+  { page: "applications", label: "My applications", glyph: "✓" },
+  { page: "placements", label: "My placements", glyph: "◆" },
+  { page: "reports", label: "Progress reports", glyph: "▥" },
 ];
 
 function displayDate(value: string | null): string {
@@ -191,8 +192,8 @@ function PortalCard({
   children: ReactNode;
 }) {
   return (
-    <section className="portal-section">
-      <h2>{title}</h2>
+    <section className="activity-card portal-section">
+      <div className="card-title"><h2>{title}</h2></div>
       {children}
     </section>
   );
@@ -220,6 +221,8 @@ export default function StudentPortal({
   >([]);
   const [settings, setSettings] = useState<SettingsData | null>(null);
   const [search, setSearch] = useState("");
+  const [locationFilter, setLocationFilter] = useState("");
+  const [organizationFilter, setOrganizationFilter] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -291,19 +294,21 @@ export default function StudentPortal({
 
   const filteredOpportunities = useMemo(() => {
     const query = search.trim().toLowerCase();
-    if (!query) return opportunitiesData?.opportunities ?? [];
     return (opportunitiesData?.opportunities ?? []).filter((item) =>
-      [
-        item.title,
-        item.organization.name,
-        item.organization.industry,
-        item.location,
-      ]
-        .join(" ")
-        .toLowerCase()
-        .includes(query),
+      (!query ||
+        [
+          item.title,
+          item.organization.name,
+          item.organization.industry,
+          item.location,
+        ]
+          .join(" ")
+          .toLowerCase()
+          .includes(query)) &&
+      (!locationFilter || item.location === locationFilter) &&
+      (!organizationFilter || item.organization.name === organizationFilter),
     );
-  }, [opportunitiesData, search]);
+  }, [opportunitiesData, search, locationFilter, organizationFilter]);
 
   async function mutate(
     action: () => Promise<unknown>,
@@ -349,70 +354,124 @@ export default function StudentPortal({
   function renderHome() {
     if (!dashboard) return null;
     const summaryCards = [
-      ["Open internships", dashboard.summary.open_opportunities],
-      ["Applications", dashboard.summary.applications],
-      ["Placements", dashboard.summary.placements],
-      ["Progress reports", dashboard.summary.reports],
+      { label: "Open Internships", value: dashboard.summary.open_opportunities, glyph: "▰", style: "briefcase" },
+      { label: "My Applications", value: dashboard.summary.applications, glyph: "✓", style: "success" },
+      { label: "My Placements", value: dashboard.summary.placements, glyph: "◆", style: "trophy" },
+      { label: "Progress Reports", value: dashboard.summary.reports, glyph: "▥", style: "chart" },
     ];
     return (
       <>
-        <div className="student-welcome">
-          <div>
-            <p className="eyebrow">Student portal</p>
-            <h1>Welcome, {user.name}</h1>
-            <p>Find internships and follow your placement progress.</p>
+        <div className="welcome-row student-home-welcome">
+          <div className="welcome-icon" aria-hidden="true">🎓</div>
+          <div className="student-welcome-copy">
+            <h1>Home</h1>
+            <p>Welcome, {user.name}. Find current internships and track your progress here.</p>
           </div>
-          <span className={`verification-pill ${dashboard.student.verification_status}`}>
-            {dashboard.student.verification_status_label}
-          </span>
         </div>
         {!verified && (
-          <div className="verification-callout" role="status">
-            Your account is waiting for coordinator review. The dashboard and
-            settings remain available; student features unlock after approval.
-          </div>
+          <section
+            className={`verification-notice ${dashboard.student.verification_status === "rejected" ? "rejected-notice" : "pending-notice"}`}
+            role="status"
+          >
+            <span className="verification-status-pill">
+              Unverified · {dashboard.student.verification_status_label}
+            </span>
+            <div>
+              <strong>
+                {dashboard.student.verification_status === "rejected"
+                  ? "Your student details were not approved"
+                  : "Your account is awaiting verification"}
+              </strong>
+              <p>
+                {dashboard.student.verification_status === "rejected"
+                  ? "Your dashboard is available, but student features remain locked. Contact your school coordinator for help."
+                  : "Your dashboard is available while a coordinator reviews your student details. Student features unlock after approval."}
+              </p>
+            </div>
+          </section>
         )}
-        <div className="student-summary-grid">
-          {summaryCards.map(([label, value]) => (
-            <article className="student-summary-card" key={label}>
-              <span>{label}</span>
-              <strong>{value}</strong>
+        <div className="summary-grid portal-summary-grid">
+          {summaryCards.map(({ label, value, glyph, style }) => (
+            <article className="summary-card" key={label}>
+              <span className={`summary-icon ${style}`}>{glyph}</span>
+              <div><small>{label}</small><strong>{value}</strong></div>
             </article>
           ))}
         </div>
         {verified && (
-          <PortalCard title="Currently available internships">
-            {dashboard.opportunities.length ? (
-              <div className="student-list">
-                {dashboard.opportunities.map((item) => (
-                  <article className="student-list-card" key={item.id}>
-                    <div>
-                      <strong>{item.title}</strong>
-                      <span>
-                        {item.organization.name} · {item.location || "Location not specified"}
-                      </span>
-                    </div>
-                    <button
-                      className="text-button"
-                      onClick={() => {
-                        setPage("opportunities");
-                        setSelectedOpportunityId(item.id);
-                      }}
-                    >
-                      View
-                    </button>
-                  </article>
-                ))}
-              </div>
-            ) : (
-              <p className="empty-state">No open internships right now.</p>
-            )}
-            <button className="secondary-button" onClick={() => openPage("opportunities")}>
-              Browse all internships
-            </button>
-          </PortalCard>
+          <section className="activity-card available-internships-card" aria-label="Currently available internships">
+            <div className="card-title">
+              <h2>Currently available internships</h2>
+              <span className="section-count">{dashboard.summary.open_opportunities} open</span>
+              <button
+                className="pipeline-link"
+                onClick={() => openPage("opportunities")}
+                type="button"
+              >
+                Browse all →
+              </button>
+            </div>
+            <div className="opportunity-calendar-wrap">
+              <table className="opportunity-calendar">
+                <thead>
+                  <tr>
+                    <th scope="col">Closing date</th>
+                    <th scope="col">Internship</th>
+                    <th scope="col">Organization</th>
+                    <th scope="col">Location</th>
+                    <th scope="col">Slots</th>
+                    <th scope="col"><span className="visually-hidden">Application</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {dashboard.opportunities.map((item) => (
+                    <tr key={item.id}>
+                      <td className="opportunity-calendar-date">
+                        {item.closes_at ? displayDate(item.closes_at) : "Not specified"}
+                        <small>Deadline</small>
+                      </td>
+                      <td className="opportunity-calendar-title">
+                        <strong>{item.title}</strong>
+                        <details className="calendar-description">
+                          <summary>Role details</summary>
+                          <p>{item.description}</p>
+                        </details>
+                      </td>
+                      <td className="opportunity-calendar-organization">
+                        <strong>{item.organization.name}</strong>
+                        <small>{item.organization.industry || "Organization"}</small>
+                      </td>
+                      <td>{item.location || "Not specified"}</td>
+                      <td className="opportunity-calendar-slots">{item.slots}</td>
+                      <td className="opportunity-calendar-action">
+                        {item.applied && <span className="already-applied">Applied</span>}
+                        <button
+                          className="portal-submit opportunity-action"
+                          onClick={() => {
+                            setPage("opportunities");
+                            setSelectedOpportunityId(item.id);
+                          }}
+                          type="button"
+                        >
+                          View
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                  {!dashboard.opportunities.length && (
+                    <tr>
+                      <td className="opportunity-calendar-empty" colSpan={6}>
+                        <strong>No open internships right now</strong>
+                        <span>Check back later for new opportunities.</span>
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </section>
         )}
-        <div className="student-two-column">
+        <div className="dashboard-bottom">
           <PortalCard title="Recent applications">
             {dashboard.applications.length ? (
               <div className="student-list">
@@ -433,8 +492,9 @@ export default function StudentPortal({
               View applications
             </button>
           </PortalCard>
-          <PortalCard title="My student details">
-            <dl className="student-details-list">
+          <section className="student-details-card">
+            <h2>My student details</h2>
+            <dl className="student-details">
               <div><dt>School</dt><dd>{dashboard.student.school || "Not provided"}</dd></div>
               <div><dt>Student number</dt><dd>{dashboard.student.student_number || "Not provided"}</dd></div>
               <div><dt>Program</dt><dd>{dashboard.student.program || "Not provided"}</dd></div>
@@ -443,10 +503,10 @@ export default function StudentPortal({
                 <div><dt>Login code</dt><dd>{dashboard.student.system_code}</dd></div>
               )}
             </dl>
-            <button className="secondary-button" onClick={() => openPage("settings")}>
+            <button className="student-details-edit-link" onClick={() => openPage("settings")} type="button">
               Edit details
             </button>
-          </PortalCard>
+          </section>
         </div>
         <PortalCard title={`Notifications (${dashboard.summary.unread_notifications} unread)`}>
           {dashboard.notifications.length ? (
@@ -548,166 +608,322 @@ export default function StudentPortal({
       const opportunity = opportunityDetail?.opportunity;
       if (!opportunity) return null;
       return (
-        <PortalCard title={opportunity.title}>
+        <section className="management-card opportunity-detail-card">
+          <div className="welcome-row">
+            <div className="welcome-icon" aria-hidden="true">▰</div>
+            <div>
+              <h1>{opportunity.title}</h1>
+              <p>
+                {opportunity.organization.name}
+                {opportunity.location ? ` · ${opportunity.location}` : ""}
+              </p>
+            </div>
+          </div>
           <button
-            className="text-button back-button"
+            className="small-action-link back-button"
             onClick={() => setSelectedOpportunityId(null)}
+            type="button"
           >
             Back to internships
           </button>
-          <p className="detail-meta">
-            {opportunity.organization.name}
-            {opportunity.location ? ` · ${opportunity.location}` : ""}
-          </p>
-          <p className="detail-meta">
-            {opportunity.slots} slot{opportunity.slots === 1 ? "" : "s"} · Deadline: {displayDate(opportunity.closes_at)}
-          </p>
-          <p className="opportunity-description">{opportunity.description}</p>
+          <p className="opportunity-full-description">{opportunity.description}</p>
+          {opportunity.closes_at && (
+            <p className="management-hint">
+              Applications close {displayDate(opportunity.closes_at)}.
+            </p>
+          )}
           {opportunityDetail.application ? (
-            <div className="status-callout">
-              Application status: <strong>{opportunityDetail.application.status_label}</strong>
+            <div className="application-status-panel">
+              <strong>Application status: {opportunityDetail.application.status_label}</strong>
+              {opportunityDetail.application.cover_letter && (
+                <p>{opportunityDetail.application.cover_letter}</p>
+              )}
+              <div className="application-documents">
+                {opportunityDetail.application.documents.cover_letter && (
+                  <p>
+                    <a href={opportunityDetail.application.documents.cover_letter}>
+                      Download cover letter file
+                    </a>
+                  </p>
+                )}
+                {opportunityDetail.application.documents.recommendation_letter && (
+                  <p>
+                    <a href={opportunityDetail.application.documents.recommendation_letter}>
+                      Download recommendation letter
+                    </a>
+                  </p>
+                )}
+              </div>
             </div>
           ) : (
-            <form className="student-form" onSubmit={(event) => void submitApplication(event)}>
-              <h3>Apply for this internship</h3>
-              <label>
-                Cover letter
-                <textarea name="cover_letter" rows={5} />
-              </label>
-              <label>
-                Cover letter file (PDF, DOC, or DOCX; max 10 MB)
-                <input accept=".pdf,.doc,.docx" name="cover_letter_file" type="file" />
-              </label>
-              <label>
-                Recommendation letter (optional; max 10 MB)
-                <input accept=".pdf,.doc,.docx" name="recommendation_letter" type="file" />
-              </label>
-              <button className="primary-button" disabled={busy} type="submit">
-                Submit application
-              </button>
-            </form>
+            <>
+              <h2>Apply for this internship</h2>
+              <form className="management-form" onSubmit={(event) => void submitApplication(event)}>
+                <div className="portal-field">
+                  <label htmlFor="application-cover-letter">Cover letter</label>
+                  <textarea id="application-cover-letter" name="cover_letter" rows={5} />
+                </div>
+                <div className="portal-field">
+                  <label htmlFor="application-cover-letter-file">
+                    Cover letter file (PDF, DOC, or DOCX; max 10 MB)
+                  </label>
+                  <input
+                    accept=".pdf,.doc,.docx"
+                    id="application-cover-letter-file"
+                    name="cover_letter_file"
+                    type="file"
+                  />
+                </div>
+                <div className="portal-field">
+                  <label htmlFor="application-recommendation-letter">
+                    Recommendation letter (optional; max 10 MB)
+                  </label>
+                  <input
+                    accept=".pdf,.doc,.docx"
+                    id="application-recommendation-letter"
+                    name="recommendation_letter"
+                    type="file"
+                  />
+                </div>
+                <button className="portal-submit" disabled={busy} type="submit">
+                  Submit application
+                </button>
+              </form>
+            </>
           )}
-          <div className="question-area">
+          <section className="internship-questions">
             <h3>Ask the recruiter</h3>
             <p>Questions and answers are visible to students viewing this listing. Do not include phone numbers or email addresses.</p>
-            <form className="student-form" onSubmit={(event) => void submitQuestion(event)}>
-              <label>
-                Your question
-                <textarea maxLength={2000} name="question" required rows={3} />
-              </label>
-              <button className="secondary-button" disabled={busy} type="submit">
+            <form className="management-form" onSubmit={(event) => void submitQuestion(event)}>
+              <div className="portal-field">
+                <label htmlFor="student-question">Your question</label>
+                <textarea id="student-question" maxLength={2000} name="question" required rows={3} />
+              </div>
+              <button className="small-action-link" disabled={busy} type="submit">
                 Send question
               </button>
             </form>
-            <div className="student-list">
+            <h4>Questions and answers</h4>
+            <div className="internship-question-list">
               {opportunityDetail.questions.map((question) => (
-                <article className="question-card" key={question.id}>
-                  <strong>Student question</strong>
-                  <p>{question.question}</p>
+                <article className="internship-question" key={question.id}>
+                  <p><strong>Student question</strong><br />{question.question}</p>
                   {question.answer ? (
-                    <p><strong>Recruiter answer:</strong> {question.answer}</p>
+                    <p className="internship-answer">
+                      <strong>Recruiter answer</strong><br />{question.answer}
+                    </p>
                   ) : (
-                    <span className="muted">Waiting for the recruiter to answer.</span>
+                    <p className="management-hint">Waiting for the recruiter to answer.</p>
                   )}
                 </article>
               ))}
             </div>
-          </div>
-        </PortalCard>
+          </section>
+          <button
+            className="small-action-link"
+            onClick={() => {
+              setSelectedOpportunityId(null);
+              setNotice("");
+            }}
+            type="button"
+          >
+            Back to open internships
+          </button>
+        </section>
       );
     }
     if (!opportunitiesData) return null;
+    const locations = Array.from(
+      new Set(opportunitiesData.opportunities.map((item) => item.location).filter(Boolean)),
+    ).sort();
+    const organizations = Array.from(
+      new Set(opportunitiesData.opportunities.map((item) => item.organization.name)),
+    ).sort();
     return (
       <>
-        <PortalCard title="Open internships">
-          <label className="search-field">
-            Search opportunities
-            <input
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Title, organization, or location"
-              type="search"
-              value={search}
-            />
-          </label>
-          {filteredOpportunities.length ? (
-            <div className="student-list">
-              {filteredOpportunities.map((item) => (
-                <article className="student-list-card opportunity-card" key={item.id}>
-                  <div>
-                    <strong>{item.title}</strong>
-                    <span>{item.organization.name} · {item.location || "Location not specified"}</span>
-                    <small>Deadline: {displayDate(item.closes_at)}</small>
-                  </div>
-                  <button
-                    className="text-button"
-                    onClick={() => setSelectedOpportunityId(item.id)}
+        <div className="welcome-row">
+          <div className="welcome-icon" aria-hidden="true">▦</div>
+          <div>
+            <h1>Internship calendar</h1>
+            <p>Explore current openings from organizations in your student portal.</p>
+          </div>
+        </div>
+        <div className="student-opportunities-layout">
+          <section className="student-opportunity-results" aria-label="Open internships">
+            <div className="opportunity-filter-panel">
+              <div className="opportunity-filter-controls">
+                <div className="opportunity-filter-field opportunity-filter-search">
+                  <label htmlFor="opportunity-search">Search opportunities</label>
+                  <input
+                    id="opportunity-search"
+                    onChange={(event) => setSearch(event.target.value)}
+                    placeholder="Title, organization, or location"
+                    type="search"
+                    value={search}
+                  />
+                </div>
+                <div className="opportunity-filter-field">
+                  <label htmlFor="opportunity-location-filter">Location</label>
+                  <select
+                    id="opportunity-location-filter"
+                    onChange={(event) => setLocationFilter(event.target.value)}
+                    value={locationFilter}
                   >
-                    {item.applied ? "View application" : "View"}
-                  </button>
-                </article>
-              ))}
+                    <option value="">All locations</option>
+                    {locations.map((location) => (
+                      <option key={location} value={location}>{location}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="opportunity-filter-field">
+                  <label htmlFor="opportunity-organization-filter">Organization</label>
+                  <select
+                    id="opportunity-organization-filter"
+                    onChange={(event) => setOrganizationFilter(event.target.value)}
+                    value={organizationFilter}
+                  >
+                    <option value="">All organizations</option>
+                    {organizations.map((organization) => (
+                      <option key={organization} value={organization}>{organization}</option>
+                    ))}
+                  </select>
+                </div>
+                <button
+                  className="opportunity-filter-reset"
+                  onClick={() => {
+                    setSearch("");
+                    setLocationFilter("");
+                    setOrganizationFilter("");
+                  }}
+                  type="button"
+                >
+                  Clear filters
+                </button>
+              </div>
+              <p className="opportunity-filter-count" role="status" aria-live="polite">
+                Showing {filteredOpportunities.length} current opportunit{filteredOpportunities.length === 1 ? "y" : "ies"}
+              </p>
             </div>
-          ) : (
-            <p className="empty-state">No open internships match your search.</p>
-          )}
-        </PortalCard>
-        <PortalCard title="Request an internship">
-          <p>
-            You can send {opportunitiesData.requests_remaining} more request
-            {opportunitiesData.requests_remaining === 1 ? "" : "s"} in the next 7 days.
-          </p>
-          {opportunitiesData.organizations.length ? (
-            <form className="student-form" onSubmit={(event) => void submitInternshipRequest(event)}>
-              <label>
-                Organization
-                <select name="organization" required>
-                  {opportunitiesData.organizations.map((item) => (
-                    <option key={item.id} value={item.id}>{item.name}</option>
+            <div className="opportunity-calendar-wrap">
+              <table className="opportunity-calendar">
+                <thead>
+                  <tr>
+                    <th scope="col">Closing date</th>
+                    <th scope="col">Opportunity</th>
+                    <th scope="col">Organization</th>
+                    <th scope="col">Location</th>
+                    <th scope="col">Slots</th>
+                    <th scope="col"><span className="visually-hidden">Application</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredOpportunities.map((item) => (
+                    <tr className="opportunity-calendar-row" key={item.id}>
+                      <td className="opportunity-calendar-date">
+                        {item.closes_at ? (
+                          <time dateTime={item.closes_at}>{displayDate(item.closes_at)}</time>
+                        ) : (
+                          <span className="opportunity-no-deadline">Not specified</span>
+                        )}
+                        <small>Deadline</small>
+                      </td>
+                      <td className="opportunity-calendar-title">
+                        <strong>{item.title}</strong>
+                        <details className="calendar-description">
+                          <summary>Role details</summary>
+                          <p>{item.description}</p>
+                        </details>
+                      </td>
+                      <td className="opportunity-calendar-organization">
+                        <strong>{item.organization.name}</strong>
+                        <small>{item.organization.industry || "Organization"}</small>
+                      </td>
+                      <td>{item.location || "Not specified"}</td>
+                      <td className="opportunity-calendar-slots">{item.slots}</td>
+                      <td className="opportunity-calendar-action">
+                        {item.applied && <span className="already-applied">Applied</span>}
+                        <button
+                          className="portal-submit opportunity-action"
+                          onClick={() => setSelectedOpportunityId(item.id)}
+                          type="button"
+                        >
+                          View
+                        </button>
+                      </td>
+                    </tr>
                   ))}
-                </select>
-              </label>
-              <label>
-                What kind of internship are you looking for?
-                <textarea maxLength={2000} name="message" required rows={4} />
-              </label>
-              <button
-                className="primary-button"
-                disabled={busy || opportunitiesData.requests_remaining === 0}
-                type="submit"
-              >
-                Send request
-              </button>
-            </form>
-          ) : (
-            <p className="empty-state">No recruiter organizations are available yet.</p>
-          )}
-        </PortalCard>
-        <PortalCard title="Your internship requests">
-          {opportunitiesData.requests.length ? (
-            <div className="student-list">
-              {opportunitiesData.requests.map((item) => (
-                <article className="request-card" key={item.id}>
+                  {!filteredOpportunities.length && (
+                    <tr>
+                      <td className="opportunity-calendar-empty" colSpan={6}>
+                        <strong>No open internships match these filters</strong>
+                        <span>Try clearing a filter or check back later.</span>
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </section>
+          <aside className="management-card student-request-card" aria-labelledby="student-request-title">
+            <h2 id="student-request-title">Request an internship</h2>
+            <p>
+              Tell an organization what kind of internship you are seeking. You can send{" "}
+              {opportunitiesData.requests_remaining} more request
+              {opportunitiesData.requests_remaining === 1 ? "" : "s"} in the next 7 days.
+            </p>
+            {opportunitiesData.organizations.length ? (
+              <form className="management-form" onSubmit={(event) => void submitInternshipRequest(event)}>
+                <div className="portal-field">
+                  <label htmlFor="request-organization">Organization</label>
+                  <select id="request-organization" name="organization" required>
+                    {opportunitiesData.organizations.map((item) => (
+                      <option key={item.id} value={item.id}>{item.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="portal-field">
+                  <label htmlFor="request-message">What kind of internship are you looking for?</label>
+                  <textarea id="request-message" maxLength={2000} name="message" required rows={4} />
+                </div>
+                <button
+                  className="portal-submit"
+                  disabled={busy || opportunitiesData.requests_remaining === 0}
+                  type="submit"
+                >
+                  Send request
+                </button>
+              </form>
+            ) : (
+              <p className="empty-portal-state">No recruiter organizations are available for internship requests yet.</p>
+            )}
+          </aside>
+        </div>
+        <section className="management-card student-request-history-card">
+          <h2>Your internship requests</h2>
+          <div className="management-list">
+            {opportunitiesData.requests.map((item) => (
+              <article className="management-list-item" key={item.id}>
+                <div>
                   <strong>{item.organization.name} · {item.status_label}</strong>
-                  <p>{item.message}</p>
-                  {item.response && <p>Recruiter response: {item.response}</p>}
+                  <span>{item.message}</span>
+                  {item.response && <small>Recruiter response: {item.response}</small>}
                   {item.invited_opportunity && (
                     <button
-                      className="text-button"
-                      onClick={() => {
-                        setPage("opportunities");
-                        setSelectedOpportunityId(item.invited_opportunity!.id);
-                      }}
+                      className="small-action-link"
+                      onClick={() => setSelectedOpportunityId(item.invited_opportunity!.id)}
+                      type="button"
                     >
                       View invited internship
                     </button>
                   )}
-                </article>
-              ))}
-            </div>
-          ) : (
-            <p className="empty-state">You have not sent any internship requests.</p>
-          )}
-        </PortalCard>
+                </div>
+              </article>
+            ))}
+            {!opportunitiesData.requests.length && (
+              <p className="empty-portal-state">You have not sent any internship requests.</p>
+            )}
+          </div>
+        </section>
       </>
     );
   }
@@ -965,49 +1181,25 @@ export default function StudentPortal({
   }
 
   const pageTitle = navigation.find((item) => item.page === page)?.label ?? "Home";
+  const visibleNavigation = navigation
+    .filter((item) => verified || item.page === "home" || item.page === "settings");
 
   return (
-    <main className="student-app">
-      <header className="student-topbar">
-        <a className="student-brand" href="/">Internship Placement Tracker</a>
-        <div className="student-account">
-          <span>{user.name}</span>
-          <button className="quiet-button" onClick={onSignOut}>Sign out</button>
-        </div>
-      </header>
-      <div className="student-shell">
-        <nav className="student-nav" aria-label="Student portal">
-          {navigation.map((item) => (
-            <button
-              aria-current={page === item.page ? "page" : undefined}
-              className={page === item.page ? "active" : ""}
-              disabled={!verified && item.page !== "home" && item.page !== "settings"}
-              key={item.page}
-              onClick={() => openPage(item.page)}
-            >
-              {item.label}
-            </button>
-          ))}
-          <a className="legacy-link" href={legacyAppUrl}>
-            Open current portal
-          </a>
-        </nav>
-        <section className="student-content">
-          <div className="student-content-heading">
-            <div>
-              <p className="eyebrow">Student portal</p>
-              <h1>{pageTitle}</h1>
-            </div>
-          </div>
-          {error && <p className="error" role="alert">{error}</p>}
-          {notice && <p className="success-message" role="status">{notice}</p>}
-          {loading ? (
-            <p className="loading-message" role="status">Loading {pageTitle.toLowerCase()}...</p>
-          ) : (
-            renderPage()
-          )}
-        </section>
-      </div>
-    </main>
+    <PortalShell
+      portal="student"
+      userName={user.name}
+      currentPage={page}
+      pageTitle={pageTitle}
+      showPageHeading={page !== "opportunities"}
+      navigation={visibleNavigation}
+      onNavigate={openPage}
+      onSignOut={onSignOut}
+      legacyUrl={legacyAppUrl}
+      error={error}
+      notice={notice}
+      loading={loading}
+    >
+      {renderPage()}
+    </PortalShell>
   );
 }

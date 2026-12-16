@@ -286,6 +286,10 @@ cookie policies.
    Directory** to `frontend`. Vercel installs dependencies from
    `frontend/package.json`, runs `npm run build`, and serves `dist`;
    [frontend/vercel.json](frontend/vercel.json) enables SPA route fallback.
+   The frontend keeps its theme stylesheet and logo inside `frontend`, so the
+   Vercel build does not depend on files outside its project root. Keep
+   `frontend/src/tracker-theme.css` synchronized with Django's
+   `static/css/tracker.css` when changing the shared portal design.
 2. Add `VITE_API_BASE_URL=https://api.example.com` and
    `VITE_LEGACY_APP_URL=https://api.example.com` for Production. Add the exact
    Vercel preview origins to Render's `CORS_ALLOWED_ORIGINS` and

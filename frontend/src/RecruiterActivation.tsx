@@ -45,65 +45,78 @@ export default function RecruiterActivation({
   }
 
   return (
-    <main className="page">
-      <header className="topbar">
-        <a className="brand" href="/">Internship Placement Tracker</a>
-        {user && (
-          <button className="quiet-button" disabled={busy} onClick={onSignOut}>
-            Sign out
-          </button>
-        )}
-      </header>
-      <section className="panel" aria-live="polite">
-        {user ? (
-          <>
-            <p className="eyebrow">Recruiter account activation</p>
-            <h1>Sign out to activate</h1>
-            <p className="muted">
-              You are currently signed in as {user.email}. Sign out before using
-              a recruiter invitation code.
-            </p>
-          </>
-        ) : (
-          <>
-            <p className="eyebrow">Recruiter account activation</p>
-            <h1>Activate your account</h1>
-            <p className="muted">
-              Enter the one-time invitation code provided by your internship
-              coordinator.
-            </p>
-            <form className="sign-in-form" onSubmit={(event) => void activate(event)}>
-              <label>
-                One-time invitation code
-                <input autoComplete="off" name="code" required />
-              </label>
-              <label>
-                Full name
-                <input autoComplete="name" maxLength={150} name="full_name" required />
-              </label>
-              <label>
-                Email
-                <input autoComplete="email" maxLength={254} name="email" required type="email" />
-              </label>
-              <label>
-                Password (at least 8 characters)
-                <input autoComplete="new-password" minLength={8} name="password" required type="password" />
-              </label>
-              <label>
-                Confirm password
-                <input autoComplete="new-password" name="confirm_password" required type="password" />
-              </label>
-              {error && <p className="error" role="alert">{error}</p>}
-              <button className="primary-button" disabled={busy} type="submit">
-                {busy ? "Activating account..." : "Activate account"}
-              </button>
-            </form>
-            <p className="muted">
-              Already activated? <a href="/">Sign in</a>
-            </p>
-          </>
-        )}
-      </section>
-    </main>
+    <>
+      <nav className="auth-navbar">
+        <a className="brand" href="/">
+          <span className="brand-mark" aria-hidden="true">
+            <img src="/assets/internship-placement-tracker-logo.png" alt="" />
+          </span>
+          <span>Internship Placement Tracker</span>
+        </a>
+      </nav>
+      <main className="portal-page">
+        <section className="portal-card" aria-labelledby="activation-title" aria-live="polite">
+          <header className="portal-card-header">
+            <div className="portal-brand">
+              <span className="portal-logo" aria-hidden="true">
+                <img src="/assets/internship-placement-tracker-logo.png" alt="" />
+              </span>
+              <span>
+                <strong>InternTrack</strong>
+                <small>Recruiter account activation</small>
+              </span>
+            </div>
+            <span className="portal-badge">One-time invitation</span>
+          </header>
+          <div className="portal-content">
+            {user ? (
+              <>
+                <h1 id="activation-title">Sign out to activate</h1>
+                <p className="portal-intro">
+                  You are signed in as {user.email}. Sign out before using a recruiter invitation code.
+                </p>
+                <button className="portal-submit" disabled={busy} onClick={onSignOut} type="button">
+                  Sign out
+                </button>
+              </>
+            ) : (
+              <>
+                <h1 id="activation-title">Activate your account</h1>
+                <p className="portal-intro">
+                  Enter the one-time invitation code provided by your internship coordinator.
+                </p>
+                {error && <div className="form-error" role="alert">{error}</div>}
+                <form className="portal-form" onSubmit={(event) => void activate(event)}>
+                  <div className="portal-field">
+                    <label htmlFor="activation-code">One-time invitation code</label>
+                    <input autoComplete="off" id="activation-code" name="code" required />
+                  </div>
+                  <div className="portal-field">
+                    <label htmlFor="activation-name">Full name</label>
+                    <input autoComplete="name" id="activation-name" maxLength={150} name="full_name" required />
+                  </div>
+                  <div className="portal-field">
+                    <label htmlFor="activation-email">Email</label>
+                    <input autoComplete="email" id="activation-email" maxLength={254} name="email" required type="email" />
+                  </div>
+                  <div className="portal-field">
+                    <label htmlFor="activation-password">Password (at least 8 characters)</label>
+                    <input autoComplete="new-password" id="activation-password" minLength={8} name="password" required type="password" />
+                  </div>
+                  <div className="portal-field">
+                    <label htmlFor="activation-confirm-password">Confirm password</label>
+                    <input autoComplete="new-password" id="activation-confirm-password" name="confirm_password" required type="password" />
+                  </div>
+                  <button className="portal-submit" disabled={busy} type="submit">
+                    {busy ? "Activating account..." : "Activate account"}
+                  </button>
+                </form>
+                <p className="portal-switch">Already activated? <a href="/">Sign in</a></p>
+              </>
+            )}
+          </div>
+        </section>
+      </main>
+    </>
   );
 }

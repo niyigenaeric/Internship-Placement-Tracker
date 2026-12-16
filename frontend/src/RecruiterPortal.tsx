@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 
 import { ApiError, apiFetch, legacyAppUrl } from "./api";
+import PortalShell, { type PortalNavigationItem } from "./PortalShell";
 
 type User = {
   id: number;
@@ -164,13 +165,13 @@ type RecruiterPortalProps = {
   onSessionExpired: () => void;
 };
 
-const navigation: { page: Page; label: string }[] = [
-  { page: "home", label: "Home" },
-  { page: "opportunities", label: "My internships" },
-  { page: "applications", label: "Applicants" },
-  { page: "questions", label: "Questions" },
-  { page: "requests", label: "Internship requests" },
-  { page: "settings", label: "Settings" },
+const navigation: PortalNavigationItem<Page>[] = [
+  { page: "home", label: "Dashboard", glyph: "⌂" },
+  { page: "opportunities", label: "My internships", glyph: "▰" },
+  { page: "applications", label: "Applicants", glyph: "▣" },
+  { page: "questions", label: "Questions", glyph: "?" },
+  { page: "requests", label: "Internship requests", glyph: "✉" },
+  { page: "settings", label: "Settings", glyph: "⚙" },
 ];
 
 function displayDate(value: string | null): string {
@@ -188,8 +189,8 @@ function PortalCard({
   children: ReactNode;
 }) {
   return (
-    <section className="portal-section">
-      <h2>{title}</h2>
+    <section className="activity-card portal-section">
+      <div className="card-title"><h2>{title}</h2></div>
       {children}
     </section>
   );
@@ -462,85 +463,120 @@ export default function RecruiterPortal({
 
   function renderHome() {
     if (!dashboard) return null;
-    const summaries = [
-      ["Open internships", dashboard.summary.open_opportunities],
-      ["Applications", dashboard.summary.applications],
-      ["To review", dashboard.summary.pending_applications],
-      ["Accepted", dashboard.summary.accepted_applications],
-      ["Questions", dashboard.summary.pending_questions],
-      ["Requests", dashboard.summary.pending_requests],
-    ];
     return (
       <>
-        <div className="student-welcome">
+        <section className="coordinator-hero recruiter-hero">
           <div>
-            <p className="eyebrow">Recruiter portal</p>
-            <h1>Welcome, {user.name}</h1>
-            <p>Manage your organization’s internship listings and applicants.</p>
+            <span className="coordinator-eyebrow">
+              {dashboard.organizations.length} ORGANIZATION{dashboard.organizations.length === 1 ? "" : "S"} LINKED
+            </span>
+            <h1>Choose the right candidates for your internships.</h1>
+            <p>
+              Review applications for your organization, shortlist candidates,
+              and make decisions within each internship’s available slots.
+            </p>
           </div>
-        </div>
-        <div className="student-summary-grid">
-          {summaries.map(([label, value]) => (
-            <article className="student-summary-card" key={label}>
-              <span>{label}</span>
-              <strong>{value}</strong>
-            </article>
-          ))}
-        </div>
-        <PortalCard title="Your internship listings">
-          {dashboard.opportunities.length ? (
-            <div className="student-list">
-              {dashboard.opportunities.map((item) => (
-                <article className="student-list-card" key={item.id}>
-                  <div>
-                    <strong>{item.title}</strong>
-                    <span>
-                      {item.organization.name} · {item.status_label} ·{" "}
-                      {item.accepted_count}/{item.slots} accepted
-                    </span>
-                  </div>
-                  <button
-                    className="text-button"
-                    onClick={() => openPage("opportunities")}
-                  >
-                    Manage
-                  </button>
-                </article>
-              ))}
-            </div>
-          ) : (
-            <p className="empty-state">You have not submitted any internship listings yet.</p>
-          )}
           <button
-            className="secondary-button"
-            onClick={() => openPage("opportunities")}
+            className="coordinator-primary-link"
+            onClick={() => openPage("applications")}
+            type="button"
           >
-            View all listings
+            Review applicants <span aria-hidden="true">→</span>
           </button>
-        </PortalCard>
-        <PortalCard title="Recent applications">
-          {dashboard.recent_applications.length ? (
-            <div className="student-list">
-              {dashboard.recent_applications.map((item) => (
-                <article className="student-list-card" key={item.id}>
+        </section>
+        <section className="coordinator-workload">
+          <div className="coordinator-section-heading">
+            <div>
+              <span className="coordinator-eyebrow">YOUR ORGANIZATION</span>
+              <h2>Recruitment at a glance</h2>
+            </div>
+            <span className="coordinator-updated">Data scoped to your organization membership</span>
+          </div>
+          <div className="recruiter-stat-grid">
+            <button className="recruiter-stat" onClick={() => openPage("opportunities")} type="button">
+              <small>Open internships</small>
+              <strong>{dashboard.summary.open_opportunities}</strong>
+              <span>Published opportunities</span>
+            </button>
+            <button className="recruiter-stat" onClick={() => openPage("applications")} type="button">
+              <small>New applicants</small>
+              <strong>{dashboard.summary.pending_applications}</strong>
+              <span>Ready for review</span>
+            </button>
+            <button className="recruiter-stat" onClick={() => openPage("applications")} type="button">
+              <small>Selected candidates</small>
+              <strong>{dashboard.summary.accepted_applications}</strong>
+              <span>Placement records created</span>
+            </button>
+          </div>
+        </section>
+        <section className="coordinator-pipeline">
+          <div className="coordinator-section-heading">
+            <div>
+              <span className="coordinator-eyebrow">YOUR PUBLISHED LISTINGS</span>
+              <h2>Internship capacity</h2>
+            </div>
+            <button className="pipeline-link" onClick={() => openPage("opportunities")} type="button">
+              View all →
+            </button>
+          </div>
+          <div className="recruiter-opportunity-grid">
+            {dashboard.opportunities.slice(0, 4).map((item) => (
+              <article className="recruiter-opportunity-card" key={item.id}>
+                <div>
+                  <span className="recruiter-org-name">{item.organization.name}</span>
+                  <h3>{item.title}</h3>
+                </div>
+                <div className="recruiter-capacity">
+                  <span>{item.accepted_count} / {item.slots} slots filled</span>
+                  <span>{item.application_count} applicants</span>
+                </div>
+                <button className="text-button" onClick={() => openPage("applications")} type="button">
+                  Review candidates →
+                </button>
+              </article>
+            ))}
+            {!dashboard.opportunities.length && (
+              <p className="empty-portal-state">
+                Your organization does not have any internship listings yet.
+              </p>
+            )}
+          </div>
+        </section>
+        <section className="activity-card coordinator-activity-card coordinator-recent">
+          <div className="card-title">
+            <div>
+              <span className="coordinator-eyebrow">LATEST CANDIDATES</span>
+              <h2>Recent applications</h2>
+            </div>
+            <button className="pipeline-link" onClick={() => openPage("applications")} type="button">
+              View all {dashboard.summary.applications} →
+            </button>
+          </div>
+          <div className="coordinator-application-list">
+            {dashboard.recent_applications.length ? (
+              dashboard.recent_applications.map((item) => (
+                <article className="coordinator-application-item" key={item.id}>
                   <div>
                     <strong>{item.student_name}</strong>
-                    <span>{item.organization} · {item.opportunity} · {item.status_label}</span>
+                    <span>{item.opportunity} · {item.organization}</span>
                   </div>
+                  <span className="application-status">{item.status_label}</span>
                   <time>{displayDate(item.applied_at)}</time>
                 </article>
-              ))}
-            </div>
-          ) : (
-            <p className="empty-state">Applications will appear here when students apply.</p>
-          )}
-          <button
-            className="secondary-button"
-            onClick={() => openPage("applications")}
-          >
-            Review applicants
-          </button>
-        </PortalCard>
+              ))
+            ) : (
+              <div className="coordinator-empty-state">
+                <span aria-hidden="true">✓</span>
+                <strong>No candidates yet</strong>
+                <p>Applications for your organization’s internships will appear here.</p>
+                <button className="text-button" onClick={() => openPage("opportunities")} type="button">
+                  View your internships →
+                </button>
+              </div>
+            )}
+          </div>
+        </section>
       </>
     );
   }
@@ -548,198 +584,277 @@ export default function RecruiterPortal({
   function renderOpportunities() {
     if (!opportunities) return null;
     return (
-      <>
-        <PortalCard title="Active internship listings">
-          <p className="muted">
-            Changes to a listing are sent to a coordinator for approval. Archiving
-            stops new applications but preserves existing records.
-          </p>
+      <div className="recruiter-listings-page">
+        <header className="recruiter-listings-hero">
+          <div>
+            <span className="recruiter-listings-eyebrow">Organization listings</span>
+            <h1>My internships</h1>
+            <p>
+              Manage your positions, review applicants, and keep deadlines up to date.
+              Changes to published listings return to coordinator review.
+            </p>
+          </div>
           {opportunities.can_create && (
             <button
-              className="primary-button"
+              className="recruiter-create-link"
               onClick={() => openOpportunityForm()}
+              type="button"
             >
-              Create internship listing
+              <span aria-hidden="true">+</span> Create internship
             </button>
           )}
-          {opportunities.current_opportunities.length ? (
-            <div className="student-list">
-              {opportunities.current_opportunities.map((item) => (
-                <article className="application-card" key={item.id}>
-                  <div className="student-list-heading">
-                    <div>
-                      <h3>{item.title}</h3>
-                      <span>{item.organization.name} · {item.status_label}</span>
-                    </div>
-                    <span className="application-status">
-                      {item.accepted_count}/{item.slots} accepted
-                    </span>
-                  </div>
+        </header>
+
+        <div className="recruiter-listing-overview" aria-label="Internship listing summary">
+          <div><span>Unarchived positions</span><strong>{opportunities.current_opportunities.length}</strong></div>
+          <div><span>Applications received</span><strong>{opportunities.total_application_count}</strong></div>
+          <div><span>Archived positions</span><strong>{opportunities.archived_opportunities.length}</strong></div>
+        </div>
+
+        <section className="recruiter-listings-section" aria-labelledby="active-positions-title">
+          <div className="recruiter-listings-section-heading">
+            <div>
+              <h2 id="active-positions-title">Current listings</h2>
+              <p>Open, pending, and closed positions remain here until you archive them.</p>
+            </div>
+            <span>{opportunities.current_opportunities.length} position{opportunities.current_opportunities.length === 1 ? "" : "s"}</span>
+          </div>
+          <div className="recruiter-position-grid">
+            {opportunities.current_opportunities.map((item) => (
+              <article className="recruiter-position-card" key={item.id}>
+                <div className="recruiter-position-heading">
+                  <span className="recruiter-org-name">{item.organization.name}</span>
+                  <span className={`recruiter-position-status recruiter-position-status-${item.status}`}>
+                    {item.status_label}
+                  </span>
+                </div>
+                <div className="recruiter-position-copy">
+                  <h3>{item.title}</h3>
                   <p>{item.description}</p>
-                  <p className="muted">
-                    {item.location || "Location not specified"} ·{" "}
-                    {item.application_count} application(s) · Deadline: {displayDate(item.closes_at)}
+                </div>
+                {item.rejection_reason && (
+                  <p className="recruiter-position-feedback">
+                    <strong>Coordinator feedback</strong>{item.rejection_reason}
                   </p>
-                  {item.rejection_reason && (
-                    <p className="status-callout rejection">
-                      Coordinator feedback: {item.rejection_reason}
-                    </p>
+                )}
+                <dl className="recruiter-position-stats">
+                  <div><dt>Total slots</dt><dd>{item.slots}</dd></div>
+                  <div><dt>Accepted</dt><dd>{item.accepted_count}</dd></div>
+                  <div><dt>Applications</dt><dd>{item.application_count}</dd></div>
+                  <div><dt>Application deadline</dt><dd>{displayDate(item.closes_at)}</dd></div>
+                </dl>
+                <div className="recruiter-position-actions">
+                  {opportunities.can_create && (
+                    <button
+                      className="recruiter-position-action recruiter-position-action-primary"
+                      onClick={() => openOpportunityForm(item)}
+                      type="button"
+                    >
+                      <strong>Edit listing</strong><span>Edit details or extend the deadline</span>
+                    </button>
                   )}
-                  <div className="document-links">
-                    {opportunities.can_create && (
-                      <button
-                        className="text-button"
-                        onClick={() => openOpportunityForm(item)}
-                      >
-                        Edit and resubmit
-                      </button>
-                    )}
-                    {!!item.application_count && (
-                      <button
-                        className="text-button"
-                        onClick={() => {
-                          setFilterOpportunity(String(item.id));
-                          openPage("applications");
-                        }}
-                      >
-                        Review applicants
-                      </button>
-                    )}
+                  {!!item.application_count && (
                     <button
-                      className="text-button"
-                      disabled={busy}
+                      className="recruiter-position-action recruiter-position-action-secondary"
                       onClick={() => {
-                        if (!window.confirm("Archive this position? Existing applications and review history will be preserved.")) return;
-                        void mutate(
-                          () =>
-                            apiFetch(
-                              `/api/recruiter/opportunities/${item.id}/archive/`,
-                              { method: "POST" },
-                            ),
-                          "Internship listing archived.",
-                        );
+                        setFilterOpportunity(String(item.id));
+                        openPage("applications");
                       }}
+                      type="button"
                     >
-                      Archive
+                      <strong>Review applicants</strong><span>{item.application_count} application{item.application_count === 1 ? "" : "s"}</span>
                     </button>
-                  </div>
-                </article>
-              ))}
+                  )}
+                  <button
+                    className="recruiter-position-action recruiter-position-action-archive"
+                    disabled={busy}
+                    onClick={() => {
+                      if (!window.confirm("Archive this position? It will stop receiving new applications. Existing applications and review history will be preserved.")) return;
+                      void mutate(
+                        () =>
+                          apiFetch(`/api/recruiter/opportunities/${item.id}/archive/`, {
+                            method: "POST",
+                          }),
+                        "Internship listing archived.",
+                      );
+                    }}
+                    type="button"
+                  >
+                    <strong>Archive position</strong><span>Remove it from student listings</span>
+                  </button>
+                </div>
+              </article>
+            ))}
+            {!opportunities.current_opportunities.length && (
+              <div className="recruiter-listings-empty">
+                <span aria-hidden="true">+</span>
+                <h3>No current listings yet</h3>
+                <p>Create a listing and submit it for coordinator approval.</p>
+                {opportunities.can_create && (
+                  <button onClick={() => openOpportunityForm()} type="button">
+                    Create your first internship
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        </section>
+
+        <section className="recruiter-listings-section recruiter-archived-section" aria-labelledby="archived-positions-title">
+          <div className="recruiter-listings-section-heading">
+            <div>
+              <h2 id="archived-positions-title">Archived positions</h2>
+              <p>Archived listings no longer accept new applications. Existing records are retained.</p>
             </div>
-          ) : (
-            <p className="empty-state">There are no active listings.</p>
-          )}
-        </PortalCard>
-        <PortalCard title="Archived internship listings">
-          {opportunities.archived_opportunities.length ? (
-            <div className="student-list">
-              {opportunities.archived_opportunities.map((item) => (
-                <article className="student-list-card" key={item.id}>
-                  <div>
-                    <strong>{item.title}</strong>
-                    <span>
-                      {item.organization.name} · {item.status_label} ·{" "}
-                      {item.accepted_count}/{item.slots} accepted · {item.application_count} application(s)
-                    </span>
-                  </div>
-                  <div className="document-links">
-                    {opportunities.can_create && (
-                      <button
-                        className="text-button"
-                        onClick={() => openOpportunityForm(item)}
-                      >
-                        Edit listing
-                      </button>
-                    )}
-                    {!!item.application_count && (
-                      <button
-                        className="text-button"
-                        onClick={() => {
-                          setFilterOpportunity(String(item.id));
-                          openPage("applications");
-                        }}
-                      >
-                        Review applicants
-                      </button>
-                    )}
+            <span>{opportunities.archived_opportunities.length} position{opportunities.archived_opportunities.length === 1 ? "" : "s"}</span>
+          </div>
+          <div className="recruiter-position-grid">
+            {opportunities.archived_opportunities.map((item) => (
+              <article className="recruiter-position-card recruiter-position-card-archived" key={item.id}>
+                <div className="recruiter-position-heading">
+                  <span className="recruiter-org-name">{item.organization.name}</span>
+                  <span className="recruiter-position-status recruiter-position-status-archived">Archived</span>
+                </div>
+                <div className="recruiter-position-copy">
+                  <h3>{item.title}</h3>
+                  <p>{item.description}</p>
+                </div>
+                <p className="recruiter-archived-context">Listing workflow status: {item.status_label}</p>
+                <dl className="recruiter-position-stats">
+                  <div><dt>Total slots</dt><dd>{item.slots}</dd></div>
+                  <div><dt>Accepted</dt><dd>{item.accepted_count}</dd></div>
+                  <div><dt>Applications</dt><dd>{item.application_count}</dd></div>
+                  <div><dt>Application deadline</dt><dd>{displayDate(item.closes_at)}</dd></div>
+                </dl>
+                <div className="recruiter-position-actions">
+                  {opportunities.can_create && (
                     <button
-                      className="text-button"
-                      disabled={busy}
-                      onClick={() => {
-                        if (!window.confirm("Restore this position to active listings?")) return;
-                        void mutate(
-                          () =>
-                            apiFetch(
-                              `/api/recruiter/opportunities/${item.id}/restore/`,
-                              { method: "POST" },
-                            ),
-                          "Internship listing restored.",
-                        );
-                      }}
+                      className="recruiter-position-action recruiter-position-action-secondary"
+                      onClick={() => openOpportunityForm(item)}
+                      type="button"
                     >
-                      Restore
+                      <strong>Edit listing</strong><span>Update details or deadline</span>
                     </button>
-                  </div>
-                </article>
-              ))}
-            </div>
-          ) : (
-            <p className="empty-state">No listings have been archived.</p>
-          )}
-        </PortalCard>
-      </>
+                  )}
+                  {!!item.application_count && (
+                    <button
+                      className="recruiter-position-action recruiter-position-action-secondary"
+                      onClick={() => {
+                        setFilterOpportunity(String(item.id));
+                        openPage("applications");
+                      }}
+                      type="button"
+                    >
+                      <strong>Review applicants</strong><span>{item.application_count} application{item.application_count === 1 ? "" : "s"}</span>
+                    </button>
+                  )}
+                  <button
+                    className="recruiter-position-action recruiter-position-action-restore"
+                    disabled={busy}
+                    onClick={() => {
+                      if (!window.confirm("Restore this position to active listings? If it is approved and its deadline has not passed, students will be able to apply again.")) return;
+                      void mutate(
+                        () =>
+                          apiFetch(`/api/recruiter/opportunities/${item.id}/restore/`, {
+                            method: "POST",
+                          }),
+                        "Internship listing restored.",
+                      );
+                    }}
+                    type="button"
+                  >
+                    <strong>Restore position</strong><span>Return it to active listings</span>
+                  </button>
+                </div>
+              </article>
+            ))}
+            {!opportunities.archived_opportunities.length && (
+              <p className="recruiter-archived-empty">No positions have been archived.</p>
+            )}
+          </div>
+        </section>
+      </div>
     );
   }
 
   function renderOpportunityForm() {
     return (
-      <PortalCard title={editingOpportunity ? "Edit internship listing" : "Create internship listing"}>
-        <p className="muted">
-          {editingOpportunity
-            ? "Saving submits your changes for coordinator approval."
-            : "Your new listing will be reviewed by a coordinator before publication."}
-        </p>
-        <form className="student-form" onSubmit={(event) => void submitOpportunity(event)}>
-          <label>
-            Internship title
-            <input defaultValue={editingOpportunity?.title ?? ""} maxLength={200} name="title" required />
-          </label>
-          <label>
-            Description
-            <textarea defaultValue={editingOpportunity?.description ?? ""} name="description" required rows={6} />
-          </label>
-          <label>
-            Available internship slots
-            <input defaultValue={editingOpportunity?.slots ?? 1} min={1} name="slots" required type="number" />
-          </label>
-          <label>
-            Location
-            <input defaultValue={editingOpportunity?.location ?? ""} maxLength={200} name="location" />
-          </label>
-          <label>
-            Application deadline
-            <input
-              defaultValue={editingOpportunity?.closes_at_local ?? ""}
-              name="closes_at"
-              type="datetime-local"
-            />
-            <small className="muted">Choose a future deadline in the organization’s local time.</small>
-          </label>
-          <div className="document-links">
-            <button className="primary-button" disabled={busy} type="submit">
+      <>
+        <div className="welcome-row">
+          <div className="welcome-icon" aria-hidden="true">▰</div>
+          <div>
+            <h1>{editingOpportunity ? "Edit internship listing" : "Create internship listing"}</h1>
+            <p>Listings and updates are reviewed by a coordinator before students can see them.</p>
+          </div>
+        </div>
+        <section className="activity-card student-settings-card">
+          <form className="profile-settings-form" onSubmit={(event) => void submitOpportunity(event)}>
+            <div className="portal-field">
+              <label htmlFor="listing-title">Internship title</label>
+              <input
+                defaultValue={editingOpportunity?.title ?? ""}
+                id="listing-title"
+                maxLength={200}
+                name="title"
+                required
+              />
+            </div>
+            <div className="portal-field">
+              <label htmlFor="listing-description">Description</label>
+              <textarea
+                defaultValue={editingOpportunity?.description ?? ""}
+                id="listing-description"
+                name="description"
+                required
+                rows={6}
+              />
+            </div>
+            <div className="portal-field">
+              <label htmlFor="listing-slots">Available internship slots</label>
+              <input
+                defaultValue={editingOpportunity?.slots ?? 1}
+                id="listing-slots"
+                min={1}
+                name="slots"
+                required
+                type="number"
+              />
+            </div>
+            <div className="portal-field">
+              <label htmlFor="listing-location">Location</label>
+              <input
+                defaultValue={editingOpportunity?.location ?? ""}
+                id="listing-location"
+                maxLength={200}
+                name="location"
+              />
+            </div>
+            <div className="portal-field">
+              <label htmlFor="listing-deadline">Application deadline</label>
+              <input
+                defaultValue={editingOpportunity?.closes_at_local ?? ""}
+                id="listing-deadline"
+                name="closes_at"
+                type="datetime-local"
+              />
+              <small className="form-help-text">
+                Choose a future deadline in the organization’s local time.
+              </small>
+            </div>
+            <button className="portal-submit" disabled={busy} type="submit">
               {editingOpportunity ? "Resubmit for approval" : "Submit for approval"}
             </button>
             <button
-              className="secondary-button"
+              className="small-action-link"
               disabled={busy}
               onClick={() => openPage("opportunities")}
               type="button"
             >
               Cancel
             </button>
-          </div>
-        </form>
-      </PortalCard>
+          </form>
+        </section>
+      </>
     );
   }
 
@@ -1029,46 +1144,33 @@ export default function RecruiterPortal({
   }
 
   const pageTitle = navigation.find((item) => item.page === page)?.label ?? "Internship listing";
+  const navigationWithCounts = navigation.map((item) => ({
+    ...item,
+    count:
+      item.page === "applications" ? dashboard?.summary.pending_applications :
+      item.page === "questions" ? dashboard?.summary.pending_questions :
+      item.page === "requests" ? dashboard?.summary.pending_requests :
+      undefined,
+  }));
 
   return (
-    <main className="student-app">
-      <header className="student-topbar">
-        <a className="student-brand" href="/">Internship Placement Tracker</a>
-        <div className="student-account">
-          <span>{user.name}</span>
-          <button className="quiet-button" disabled={busy} onClick={onSignOut}>Sign out</button>
-        </div>
-      </header>
-      <div className="student-shell">
-        <nav className="student-nav" aria-label="Recruiter portal">
-          {navigation.map((item) => (
-            <button
-              aria-current={page === item.page ? "page" : undefined}
-              className={page === item.page ? "active" : ""}
-              key={item.page}
-              onClick={() => openPage(item.page)}
-            >
-              {item.label}
-            </button>
-          ))}
-          <a className="legacy-link" href={legacyAppUrl}>Open current portal</a>
-        </nav>
-        <section className="student-content">
-          <div className="student-content-heading">
-            <div>
-              <p className="eyebrow">Recruiter portal</p>
-              <h1>{pageTitle}</h1>
-            </div>
-          </div>
-          {error && <p className="error" role="alert">{error}</p>}
-          {notice && <p className="success-message" role="status">{notice}</p>}
-          {loading ? (
-            <p className="loading-message" role="status">Loading {pageTitle.toLowerCase()}...</p>
-          ) : (
-            renderPage()
-          )}
-        </section>
-      </div>
-    </main>
+    <PortalShell
+      portal="recruiter"
+      userName={user.name}
+      currentPage={page}
+      pageTitle={pageTitle}
+      showPageHeading={page !== "opportunities" && page !== "opportunity-form"}
+      contentClassName={page === "home" ? "coordinator-home" : undefined}
+      navigation={navigationWithCounts}
+      onNavigate={openPage}
+      onSignOut={onSignOut}
+      signOutDisabled={busy}
+      legacyUrl={legacyAppUrl}
+      error={error}
+      notice={notice}
+      loading={loading}
+    >
+      {renderPage()}
+    </PortalShell>
   );
 }

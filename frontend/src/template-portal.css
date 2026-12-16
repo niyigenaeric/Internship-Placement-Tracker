@@ -1,0 +1,272 @@
+.sidebar-brand {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  font-size: 15.4px;
+  font-weight: 700;
+  line-height: 1.05;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sidebar-logo {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  place-items: center;
+  overflow: hidden;
+}
+
+.sidebar-logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.sidebar-brand small {
+  display: block;
+  margin-top: 3px;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.sidebar-section-label {
+  padding: 17px 18px 0;
+  color: #9eb4b1;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.sidebar-nav button {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 46px;
+  align-items: center;
+  gap: 13px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 14.3px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sidebar-nav button:hover,
+.sidebar-bottom button:hover {
+  background: rgba(255, 255, 255, .09);
+  color: #fff;
+}
+
+.sidebar-nav button.active {
+  background: #16796f;
+  color: #fff;
+}
+
+.sidebar-nav button:disabled {
+  cursor: not-allowed;
+  opacity: .58;
+}
+
+.sidebar-nav button .nav-label {
+  min-width: 0;
+  flex: 1;
+}
+
+.sidebar-nav .nav-count {
+  min-width: 20px;
+  margin-left: auto;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .16);
+  color: #fff;
+  font-size: 11px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.portal-legacy-link {
+  display: block;
+  margin: 0 0 8px;
+  padding: 7px 14px;
+  color: #c8d9df;
+  font-size: 11px;
+  text-decoration: none;
+}
+
+.portal-legacy-link:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+
+.sidebar-bottom form {
+  width: 100%;
+}
+
+.sidebar-bottom button {
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+}
+
+.sidebar-bottom button:disabled {
+  cursor: not-allowed;
+  opacity: .58;
+}
+
+.dashboard-content > .error,
+.dashboard-content > .success-message {
+  margin: 0 0 14px;
+}
+
+.portal-page-heading {
+  height: auto;
+  min-height: 58px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.portal-page-heading h1 {
+  margin: 0;
+}
+
+.portal-section {
+  min-width: 0;
+}
+
+.portal-section .card-title {
+  min-height: 38px;
+  height: auto;
+  margin-bottom: 12px;
+}
+
+.portal-section .card-title h2 {
+  color: #173b50;
+  font-size: 17.6px;
+}
+
+.recruiter-dashboard .portal-section .card-title h2 {
+  color: #1d3835;
+}
+
+.student-dashboard .portal-section .card-title h2 {
+  color: #173d80;
+}
+
+.dashboard .primary-button {
+  background: var(--accent);
+}
+
+.dashboard .text-button {
+  color: var(--accent-dark);
+}
+
+.dashboard-bottom {
+  align-items: start;
+  margin-bottom: 16px;
+}
+
+.student-list-card,
+.notification-card {
+  border-color: #e2e8f0;
+  border-radius: 7px;
+  background: #fff;
+}
+
+.empty-state {
+  padding: 12px;
+  color: #64748b;
+}
+
+.recruiter-stat-grid button.recruiter-stat {
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.recruiter-hero button.coordinator-primary-link {
+  border: 0;
+  font-family: inherit;
+  font-size: 13.2px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.coordinator-section-heading button.pipeline-link,
+.coordinator-recent .card-title > button,
+.coordinator-empty-state button,
+.recruiter-opportunity-card > button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #0f5c54;
+  font: inherit;
+  font-size: 12.1px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.coordinator-recent .card-title > button {
+  align-self: center;
+  text-align: right;
+}
+
+.student-home-welcome {
+  height: auto;
+  min-height: 74px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.student-home-welcome h1 {
+  margin: 0 0 4px;
+}
+
+.student-home-welcome p {
+  margin: 0;
+}
+
+@media (max-width: 760px) {
+  .sidebar-nav button {
+    justify-content: center;
+    padding: 0;
+    font-size: 0;
+  }
+
+  .sidebar-nav button .nav-label,
+  .sidebar-section-label,
+  .portal-legacy-link {
+    display: none;
+  }
+
+  .sidebar-nav button .nav-count {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+  }
+
+  .student-home-welcome {
+    align-items: flex-start;
+  }
+
+  .portal-page-heading {
+    min-height: 52px;
+  }
+
+  .student-dashboard .dashboard-bottom {
+    grid-template-columns: 1fr;
+  }
+
+  .recruiter-stat-grid {
+    grid-template-columns: 1fr;
+  }
+}
