@@ -48,14 +48,17 @@ view, a status audit trail, slot limits and in-app notifications.
 | PowerShell | `scripts/setup.ps1` |
 | HTML templates, CSS | pagination and filter partials, updated coordinator pages, new styles |
 
+Recruiter invitations are now supported alongside self-registration. A
+superuser creates a time-limited invite from Django Admin; the raw code is
+displayed once, stored only as a hash, and consumed when the invitee activates
+at `/recruiter/activate/`.
+
 ## Still recommended (not built)
 
 * **Email notifications.** Settings are ready; the code that sends an email
   when a student is approved or an application changes is not written.
 * **Bulk actions** (approve several students at once).
 * **Coordinator notes** on a student or organization.
-* **Recruiter invitation codes** that expire. `RecruiterInvite` exists in the
-  models but the self-registration flow bypasses it; decide which you want.
 * **File storage**: install `django-storages[s3]` and set the `SUPABASE_S3_*`
   variables before real students upload documents.
 * **Rate limiting on login** (for example django-axes).

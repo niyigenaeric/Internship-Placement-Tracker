@@ -32,6 +32,7 @@ from tracker.forms import (
     OpportunityReviewForm,
     OrganizationForm,
     PlacementForm,
+    RecruiterActivationForm,
     RecruiterApplicationReviewForm,
     RecruiterOpportunityForm,
     RecruiterPlacementForm,
@@ -53,6 +54,7 @@ from tracker.models import (
     ProgressReport,
     Student,
 )
+from tracker.recruiter_activation import activate_recruiter_invite
 
 
 class SignupForm(forms.Form):
@@ -213,6 +215,36 @@ def signup(request):
             return redirect("student_dashboard")
 
     return render(request, "registration/signup.html", {"form": form})
+
+
+def recruiter_activate(request):
+    if request.user.is_authenticated:
+        return redirect("dashboard")
+
+    form = RecruiterActivationForm()
+    if request.method == "POST":
+        user, form = activate_recruiter_invite(request.POST)
+        if user:
+            organization = user.profile.organization_memberships.select_related(
+                "organization"
+            ).get().organization
+            login(
+                request,
+                user,
+                backend="django.contrib.auth.backends.ModelBackend",
+            )
+            messages.success(
+                request,
+                "Your recruiter account is active. Your organization login code is "
+                f"{organization.activation_code}.",
+            )
+            return redirect("recruiter_dashboard")
+
+    return render(
+        request,
+        "registration/recruiter_activate.html",
+        {"form": form},
+    )
 
 
 def _is_coordinator(user):

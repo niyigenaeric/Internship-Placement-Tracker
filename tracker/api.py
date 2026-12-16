@@ -26,11 +26,13 @@ def api_login_required(view):
     @wraps(view)
     def wrapped(request, *args, **kwargs):
         if not request.user.is_authenticated:
-            return JsonResponse(
-                {"detail": "Authentication credentials were not provided."},
-                status=401,
+            return _no_store(
+                JsonResponse(
+                    {"detail": "Authentication credentials were not provided."},
+                    status=401,
+                )
             )
-        return view(request, *args, **kwargs)
+        return _no_store(view(request, *args, **kwargs))
 
     return wrapped
 

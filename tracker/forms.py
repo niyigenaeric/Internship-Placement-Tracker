@@ -63,6 +63,53 @@ class EmailOrUsernameAuthenticationForm(AuthenticationForm):
         return super().clean()
 
 
+class RecruiterActivationForm(forms.Form):
+    code = forms.CharField(
+        max_length=128,
+        label="One-time invitation code",
+        widget=forms.TextInput(attrs={"autocomplete": "off"}),
+    )
+    full_name = forms.CharField(max_length=150, label="Full name")
+    email = forms.EmailField(max_length=254)
+    password = forms.CharField(
+        min_length=8,
+        widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
+    )
+    confirm_password = forms.CharField(
+        widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
+        label="Confirm password",
+    )
+
+    def clean_code(self):
+        return self.cleaned_data["code"].strip()
+
+    def clean_full_name(self):
+        full_name = self.cleaned_data["full_name"].strip()
+        if not full_name:
+            raise ValidationError("Enter your full name.")
+        return full_name
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].strip().lower()
+        user_model = get_user_model()
+        if (
+            user_model._default_manager.filter(email__iexact=email).exists()
+            or user_model._default_manager.filter(username__iexact=email).exists()
+        ):
+            raise ValidationError(
+                "An account with this email already exists. Sign in instead."
+            )
+        return email
+
+    def clean(self):
+        cleaned_data = super().clean()
+        password = cleaned_data.get("password")
+        confirm_password = cleaned_data.get("confirm_password")
+        if password and confirm_password and password != confirm_password:
+            self.add_error("confirm_password", "Passwords do not match.")
+        return cleaned_data
+
+
 class UnifiedAuthenticationForm(EmailOrUsernameAuthenticationForm):
     def clean(self):
         username = self.cleaned_data.get("username")

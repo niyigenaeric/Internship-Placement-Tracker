@@ -34,7 +34,11 @@ from tracker.views import _available_opportunities
 
 def _student_for_request(request, require_verified=False):
     profile = Profile.objects.filter(user=request.user).first()
-    if not profile or profile.role != Profile.Role.STUDENT:
+    if (
+        request.user.is_superuser
+        or not profile
+        or profile.role != Profile.Role.STUDENT
+    ):
         return None, JsonResponse({"detail": "Student access is required."}, status=403)
 
     student = Student.objects.filter(profile=profile).first()
@@ -77,11 +81,7 @@ def _serialize_notification(notification):
     }
 
 
-def _serialize_opportunity(opportunity, student):
-    application = Application.objects.filter(
-        student=student,
-        opportunity=opportunity,
-    ).only("pk").first()
+def _serialize_opportunity(opportunity, applied_opportunity_ids):
     return {
         "id": opportunity.pk,
         "title": opportunity.title,
@@ -94,7 +94,7 @@ def _serialize_opportunity(opportunity, student):
             "name": opportunity.organization.name,
             "industry": opportunity.organization.industry,
         },
-        "applied": application is not None,
+        "applied": opportunity.pk in applied_opportunity_ids,
     }
 
 
@@ -216,9 +216,16 @@ def student_dashboard_api(request):
     verified = student.verification_status == Student.VerificationStatus.VERIFIED
     open_opportunities = _available_opportunities() if verified else None
     recent_opportunities = (
-        open_opportunities.select_related("organization").order_by("title")[:5]
+        list(
+            open_opportunities.select_related("organization").order_by("title")[:5]
+        )
         if open_opportunities is not None
         else []
+    )
+    applied_opportunity_ids = set(
+        applications.filter(
+            opportunity_id__in=[item.pk for item in recent_opportunities]
+        ).values_list("opportunity_id", flat=True)
     )
 
     return JsonResponse({
@@ -250,7 +257,8 @@ def student_dashboard_api(request):
             _serialize_notification(item) for item in notifications[:50]
         ],
         "opportunities": [
-            _serialize_opportunity(item, student) for item in recent_opportunities
+            _serialize_opportunity(item, applied_opportunity_ids)
+            for item in recent_opportunities
         ],
         "applications": [
             {
@@ -276,7 +284,15 @@ def student_opportunities_api(request):
     if error:
         return error
 
-    opportunities = _available_opportunities().select_related("organization")
+    opportunities = list(
+        _available_opportunities().select_related("organization")
+    )
+    applied_opportunity_ids = set(
+        Application.objects.filter(
+            student=student,
+            opportunity_id__in=[item.pk for item in opportunities],
+        ).values_list("opportunity_id", flat=True)
+    )
     organizations = Organization.objects.filter(
         memberships__profile__role=Profile.Role.RECRUITER
     ).distinct().order_by("name")
@@ -289,7 +305,8 @@ def student_opportunities_api(request):
     ).select_related("organization", "invited_opportunity")
     return JsonResponse({
         "opportunities": [
-            _serialize_opportunity(item, student) for item in opportunities
+            _serialize_opportunity(item, applied_opportunity_ids)
+            for item in opportunities
         ],
         "organizations": [
             {"id": item.pk, "name": item.name, "industry": item.industry}
@@ -316,7 +333,10 @@ def student_opportunity_detail_api(request, opportunity_id):
         opportunity=opportunity,
     ).first()
     return JsonResponse({
-        "opportunity": _serialize_opportunity(opportunity, student),
+        "opportunity": _serialize_opportunity(
+            opportunity,
+            {opportunity.pk} if application else set(),
+        ),
         "application": _serialize_application(application, request) if application else None,
         "questions": [
             {

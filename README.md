@@ -107,6 +107,14 @@ status while accepting an applicant or update them later from Applicants;
 coordinators can also manage placements. Students can submit progress reports
 after a placement is marked active, and coordinators can review those reports.
 
+For recruiter accounts tied to an existing organization, a superuser can create
+a time-limited invitation from **Admin > Recruiter invitations**. The generated
+one-time code is shown only after saving; share it securely with the invitee,
+who can activate at `/recruiter/activate/`. Activation creates a recruiter
+account and organization membership, consumes the invitation, and lets the
+recruiter sign in with their email or the organization's login code. Public
+recruiter self-signup remains available.
+
 Coordinator and student portals have separate dashboards, navigation, and
 access checks. Superusers land on a system administration console with account
 and role controls, organization access management, program-wide workload
@@ -209,8 +217,11 @@ for development; back it up first if it contains data you need.
 The target layout is a Vite/React frontend on Vercel, the Django app/API on
 Render, and PostgreSQL plus private file storage on Supabase. The frontend is
 being migrated in stages. The existing Django templates remain available on
-Render and are not replaced until the SPA reaches feature parity; the current
-SPA provides sign-in and account status only.
+Render and are not replaced until the SPA reaches feature parity. The SPA now
+includes the student and recruiter workflows. Recruiters can manage listings,
+review applicants and placements, answer student questions, respond to
+internship requests, and view organization settings. Public signup, Google
+OAuth, coordinator, and admin workflows still use Django templates.
 
 Use custom domains under the same parent domain for the frontend and API, such
 as `app.example.com` and `api.example.com`. This lets the browser send the
@@ -232,8 +243,10 @@ cookie policies.
 ### Deploy the Django backend to Render
 
 1. Push the repository to GitHub and create a Render Blueprint from the
-   repository. Render reads [render.yaml](render.yaml), installs Python
-   dependencies, collects static files, and starts Gunicorn.
+   repository. Render reads [render.yaml](render.yaml) and builds the backend
+   image from [Dockerfile](Dockerfile). The image installs Python
+   dependencies, collects static files, and starts Gunicorn through
+   [docker-entrypoint.sh](docker-entrypoint.sh), binding to Render's `PORT`.
 2. Configure the `sync: false` variables in the Render dashboard:
 
    ```dotenv
@@ -259,10 +272,10 @@ cookie policies.
    not avoid browser third-party-cookie restrictions.
 3. Add `api.example.com` as a custom domain to Render and configure its DNS.
    The Render hostname is added to Django's allowed hosts automatically.
-4. Run `python manage.py migrate` once using the production environment, then
+4. Open the Render service Shell and run `python manage.py migrate` once, then
    create the initial administrator with `python manage.py createsuperuser`.
-   Do not run migrations as part of every deployment. Take a database backup
-   before subsequent production migrations.
+   Do not run migrations automatically at container startup. Take a database
+   backup before subsequent production migrations.
 5. If Google sign-in remains in use during migration, configure the OAuth
    callback as `https://api.example.com/accounts/google/login/callback/` and
    set `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET` on Render.
@@ -270,9 +283,9 @@ cookie policies.
 ### Deploy the SPA to Vercel
 
 1. Import the same GitHub repository as a Vercel project and set its **Root
-   Directory** to `frontend`. Vercel uses `npm run build` and `dist` by
-   default; [frontend/vercel.json](frontend/vercel.json) enables SPA route
-   fallback.
+   Directory** to `frontend`. Vercel installs dependencies from
+   `frontend/package.json`, runs `npm run build`, and serves `dist`;
+   [frontend/vercel.json](frontend/vercel.json) enables SPA route fallback.
 2. Add `VITE_API_BASE_URL=https://api.example.com` and
    `VITE_LEGACY_APP_URL=https://api.example.com` for Production. Add the exact
    Vercel preview origins to Render's `CORS_ALLOWED_ORIGINS` and
@@ -281,17 +294,34 @@ cookie policies.
 3. Add `app.example.com` as a Vercel custom domain and configure its DNS.
    Keep allowed CORS origins narrow; do not use `*` with session cookies.
 
-The SPA auth API exposes `/api/health/`, `/api/auth/csrf/`, `/api/auth/login/`,
-`/api/auth/logout/`, and `/api/auth/me/`; the existing `/api/me/` and read
-endpoints retain their previous behavior. Session authentication uses Django's
-CSRF protection and cross-origin credentials. The frontend
-currently has only the sign-in/account-status experience; the role portals and
-their write workflows still use Django templates on Render.
+The API exposes `/api/health/`, `/api/auth/csrf/`, `/api/auth/login/`,
+`/api/auth/logout/`, `/api/auth/me/`, and student endpoints under
+`/api/student/` for the dashboard, opportunities, applications, placements,
+reports, settings, notifications, internship requests, and questions. The
+existing `/api/me/` and read endpoints retain their previous behavior. Session
+authentication uses Django's CSRF protection and cross-origin credentials.
+Public signup and Google OAuth, plus recruiter, coordinator, and admin features,
+still use Django templates on Render.
 
 For local development, run Django on port 8000 and use `npm run dev` from
 `frontend`; Vite proxies `/api` to Django. See
 [frontend/.env.example](frontend/.env.example) for the production API URL.
 Configure `EMAIL_*` on Render for password resets and outbound email.
+
+The root [Dockerfile](Dockerfile) packages the Django backend only; the
+frontend remains an independent Vercel deployment. To run the backend
+container locally with values from `.env`:
+
+```powershell
+docker build -t internship-placement-tracker-api .
+docker run --rm --env-file .env internship-placement-tracker-api python manage.py migrate
+docker run --rm --env-file .env -p 8000:10000 internship-placement-tracker-api
+```
+
+The entrypoint passes management commands through to Django and binds Gunicorn
+to `PORT` (default `10000`). [.dockerignore](.dockerignore) keeps local
+environment files, virtual environments, databases, uploads, and frontend
+dependencies out of the backend image.
 
 ## Legacy deployment: Django hosted on Vercel (not current setup)
 

@@ -1,5 +1,10 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
+
+import { ApiError, apiFetch, legacyAppUrl } from "./api";
+import RecruiterActivation from "./RecruiterActivation";
+import RecruiterPortal from "./RecruiterPortal";
+import StudentPortal from "./StudentPortal";
 
 type User = {
   id: number;
@@ -12,48 +17,35 @@ type User = {
   } | null;
 };
 
-const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
-const legacyAppUrl = (import.meta.env.VITE_LEGACY_APP_URL ?? apiBaseUrl).replace(
-  /\/$/,
-);
-
-async function getCsrfToken(): Promise<string> {
-  const response = await fetch(`${apiBaseUrl}/api/auth/csrf/`, {
-    credentials: "include",
-  });
-  if (!response.ok) {
-    throw new Error("Could not start a secure session. Please try again.");
-  }
-  const result = (await response.json()) as { csrfToken: string };
-  return result.csrfToken;
-}
-
 async function readUser(): Promise<User | null> {
-  const response = await fetch(`${apiBaseUrl}/api/auth/me/`, {
-    credentials: "include",
-  });
-  if (response.status === 401) {
-    return null;
+  try {
+    return await apiFetch<User>("/api/auth/me/");
+  } catch (reason) {
+    if (reason instanceof ApiError && reason.status === 401) {
+      return null;
+    }
+    throw reason;
   }
-  if (!response.ok) {
-    throw new Error("Could not load your account.");
-  }
-  return (await response.json()) as User;
 }
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const handleSessionExpired = useCallback(() => setUser(null), []);
+  const isRecruiterActivation =
+    window.location.pathname.replace(/\/$/, "") === "/recruiter/activate";
 
   useEffect(() => {
     readUser()
       .then(setUser)
       .catch((reason: unknown) => {
         setError(reason instanceof Error ? reason.message : "Could not load your account.");
-      });
+      })
+      .finally(() => setAuthReady(true));
   }, []);
 
   async function signIn(event: FormEvent<HTMLFormElement>) {
@@ -61,24 +53,11 @@ export default function App() {
     setBusy(true);
     setError("");
     try {
-      const csrfToken = await getCsrfToken();
-      const response = await fetch(`${apiBaseUrl}/api/auth/login/`, {
+      const signedInUser = await apiFetch<User>("/api/auth/login/", {
         method: "POST",
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-          "X-CSRFToken": csrfToken,
-        },
         body: JSON.stringify({ username, password }),
       });
-      if (!response.ok) {
-        throw new Error(
-          response.status === 400
-            ? "Check your sign-in details and try again."
-            : "Sign-in failed. Please try again.",
-        );
-      }
-      setUser((await response.json()) as User);
+      setUser(signedInUser);
       setPassword("");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Sign-in failed.");
@@ -91,21 +70,41 @@ export default function App() {
     setBusy(true);
     setError("");
     try {
-      const csrfToken = await getCsrfToken();
-      const response = await fetch(`${apiBaseUrl}/api/auth/logout/`, {
-        method: "POST",
-        credentials: "include",
-        headers: { "X-CSRFToken": csrfToken },
-      });
-      if (!response.ok) {
-        throw new Error("Sign-out failed. Please try again.");
-      }
+      await apiFetch("/api/auth/logout/", { method: "POST" });
       setUser(null);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Sign-out failed.");
     } finally {
       setBusy(false);
     }
+  }
+
+  if (!authReady) {
+    return <main className="page"><p className="loading-message">Checking your session...</p></main>;
+  }
+
+  if (isRecruiterActivation) {
+    return <RecruiterActivation onSignOut={signOut} user={user} />;
+  }
+
+  if (user?.role === "student" && user.student) {
+    return (
+      <StudentPortal
+        onSessionExpired={handleSessionExpired}
+        onSignOut={signOut}
+        user={user}
+      />
+    );
+  }
+
+  if (user?.role === "recruiter") {
+    return (
+      <RecruiterPortal
+        onSessionExpired={handleSessionExpired}
+        onSignOut={signOut}
+        user={user}
+      />
+    );
   }
 
   return (
@@ -171,6 +170,10 @@ export default function App() {
                 {busy ? "Please wait..." : "Sign in"}
               </button>
             </form>
+            <p className="muted">
+              Have a recruiter invitation?{" "}
+              <a href="/recruiter/activate/">Activate your account</a>
+            </p>
           </>
         )}
         {user && error && <p className="error" role="alert">{error}</p>}

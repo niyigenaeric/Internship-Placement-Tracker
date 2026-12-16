@@ -1,13 +1,11 @@
 services:
   - type: web
     name: internship-placement-tracker-api
-    runtime: python
-    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --no-input
-    startCommand: gunicorn config.wsgi:application --bind 0.0.0.0:$PORT
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
     healthCheckPath: /api/health/
     envVars:
-      - key: PYTHON_VERSION
-        value: 3.13.1
       - key: DJANGO_SECRET_KEY
         generateValue: true
       - key: DJANGO_DEBUG

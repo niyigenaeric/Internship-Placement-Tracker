@@ -140,3 +140,471 @@ button:disabled {
   font-weight: 700;
   margin-top: 0.75rem;
 }
+
+.student-app {
+  min-height: 100vh;
+}
+
+.student-topbar {
+  align-items: center;
+  background: #102a43;
+  color: #fff;
+  display: flex;
+  justify-content: space-between;
+  padding: 0.9rem clamp(1rem, 4vw, 3rem);
+}
+
+.student-brand {
+  color: inherit;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.student-account {
+  align-items: center;
+  display: flex;
+  gap: 1rem;
+}
+
+.student-shell {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: 14rem minmax(0, 1fr);
+  margin: 0 auto;
+  max-width: 90rem;
+  padding: 1.5rem clamp(1rem, 3vw, 2.5rem) 3rem;
+}
+
+.student-nav {
+  align-self: start;
+  background: #fff;
+  border: 1px solid #d9e2ec;
+  border-radius: 0.8rem;
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.75rem;
+  position: sticky;
+  top: 1rem;
+}
+
+.student-nav button {
+  background: transparent;
+  border: 0;
+  border-radius: 0.45rem;
+  color: #334e68;
+  cursor: pointer;
+  padding: 0.7rem 0.8rem;
+  text-align: left;
+}
+
+.student-nav button:hover,
+.student-nav button.active {
+  background: #e6f5f5;
+  color: #075e67;
+  font-weight: 700;
+}
+
+.student-nav button:disabled {
+  color: #829ab1;
+  cursor: not-allowed;
+}
+
+.student-nav .legacy-link {
+  border-top: 1px solid #d9e2ec;
+  margin: 0.5rem 0 0;
+  padding: 0.8rem 0.5rem 0.2rem;
+}
+
+.student-content {
+  min-width: 0;
+}
+
+.student-content-heading {
+  margin: 0.25rem 0 1.25rem;
+}
+
+.student-content-heading .eyebrow {
+  margin-bottom: 0.25rem;
+}
+
+.student-content-heading h1,
+.student-welcome h1 {
+  margin: 0;
+}
+
+.student-content > .portal-section,
+.student-two-column > .portal-section {
+  margin-bottom: 1rem;
+}
+
+.portal-section {
+  background: #fff;
+  border: 1px solid #d9e2ec;
+  border-radius: 0.8rem;
+  padding: clamp(1rem, 3vw, 1.5rem);
+}
+
+.portal-section > h2 {
+  font-size: 1.15rem;
+  margin: 0 0 1rem;
+}
+
+.student-welcome {
+  align-items: flex-start;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.student-welcome p:not(.eyebrow) {
+  color: #52667a;
+  margin: 0.4rem 0 0;
+}
+
+.verification-pill,
+.application-status {
+  background: #edf2f7;
+  border-radius: 99rem;
+  color: #334e68;
+  display: inline-block;
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 0.4rem 0.7rem;
+  white-space: nowrap;
+}
+
+.verification-pill.verified {
+  background: #e3fcef;
+  color: #116149;
+}
+
+.verification-pill.pending {
+  background: #fff4d6;
+  color: #795600;
+}
+
+.verification-pill.rejected {
+  background: #fde8e8;
+  color: #9b1c1c;
+}
+
+.verification-callout,
+.status-callout {
+  background: #fff4d6;
+  border-left: 3px solid #e6a700;
+  border-radius: 0.4rem;
+  margin: 0 0 1rem;
+  padding: 0.8rem 1rem;
+}
+
+.status-callout {
+  background: #edf7f7;
+  border-left-color: #087e8b;
+}
+
+.status-callout.rejection {
+  background: #fff1f0;
+  border-left-color: #b42318;
+}
+
+.status-callout p {
+  margin-bottom: 0;
+}
+
+.student-summary-grid {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-bottom: 1rem;
+}
+
+.student-summary-card {
+  background: #fff;
+  border: 1px solid #d9e2ec;
+  border-radius: 0.75rem;
+  display: grid;
+  gap: 0.45rem;
+  padding: 1rem;
+}
+
+.student-summary-card span {
+  color: #52667a;
+  font-size: 0.85rem;
+}
+
+.student-summary-card strong {
+  font-size: 1.6rem;
+}
+
+.student-two-column {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.student-list {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.student-list-card,
+.notification-card,
+.question-card,
+.request-card,
+.application-card,
+.report-card {
+  border: 1px solid #d9e2ec;
+  border-radius: 0.6rem;
+  padding: 0.9rem;
+}
+
+.student-list-card,
+.notification-card,
+.student-list-heading {
+  align-items: center;
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+}
+
+.student-list-card > div,
+.student-list-heading > div {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.student-list-card span,
+.student-list-card small,
+.student-list-card time,
+.application-card time,
+.report-card time,
+.document-list time {
+  color: #52667a;
+  font-size: 0.88rem;
+}
+
+.notification-card {
+  align-items: flex-start;
+}
+
+.notification-card.unread {
+  border-left: 3px solid #087e8b;
+}
+
+.notification-card p {
+  margin: 0.35rem 0;
+}
+
+.student-details-list,
+.student-details-list div {
+  margin: 0;
+}
+
+.student-details-list div {
+  border-bottom: 1px solid #edf2f7;
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: 7rem 1fr;
+  padding: 0.55rem 0;
+}
+
+.student-details-list dt {
+  color: #52667a;
+}
+
+.student-details-list dd {
+  font-weight: 600;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.secondary-button,
+.primary-button {
+  margin-top: 0.8rem;
+}
+
+.text-button {
+  background: none;
+  border: 0;
+  color: #087e8b;
+  cursor: pointer;
+  font-weight: 700;
+  padding: 0.35rem 0;
+  white-space: nowrap;
+}
+
+.back-button {
+  margin: 0 0 0.75rem;
+}
+
+.student-form {
+  display: grid;
+  gap: 0.9rem;
+  margin-top: 1rem;
+}
+
+.student-form label,
+.search-field {
+  display: grid;
+  font-size: 0.9rem;
+  font-weight: 650;
+  gap: 0.45rem;
+}
+
+.student-form input,
+.student-form textarea,
+.student-form select,
+.search-field input,
+.search-field select {
+  background: #fff;
+  border: 1px solid #9fb3c8;
+  border-radius: 0.45rem;
+  color: #102a43;
+  min-height: 2.7rem;
+  padding: 0.6rem 0.7rem;
+  width: 100%;
+}
+
+.student-form textarea {
+  min-height: 6rem;
+  resize: vertical;
+}
+
+.student-form .primary-button,
+.student-form .secondary-button {
+  justify-self: start;
+  margin-top: 0;
+}
+
+.search-field {
+  margin-bottom: 1rem;
+  max-width: 32rem;
+}
+
+.detail-meta,
+.muted {
+  color: #52667a;
+}
+
+.opportunity-description,
+.application-card p,
+.report-card p,
+.request-card p,
+.question-card p {
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.question-area {
+  border-top: 1px solid #d9e2ec;
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+}
+
+.question-area h3,
+.student-form h3,
+.application-card h3 {
+  margin: 0 0 0.5rem;
+}
+
+.question-area > p {
+  color: #52667a;
+}
+
+.application-card,
+.report-card,
+.request-card {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.application-card h3 {
+  font-size: 1.05rem;
+}
+
+.document-links,
+.document-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+}
+
+.document-list {
+  flex-direction: column;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.document-list li {
+  align-items: center;
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+}
+
+.date-fields {
+  display: grid;
+  gap: 0.8rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.success-message {
+  background: #e3fcef;
+  border-radius: 0.4rem;
+  color: #116149;
+  padding: 0.65rem 0.8rem;
+}
+
+.empty-state {
+  color: #52667a;
+}
+
+.loading-message {
+  color: #52667a;
+  margin: 2rem auto;
+  text-align: center;
+}
+
+@media (max-width: 800px) {
+  .student-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .student-nav {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    position: static;
+  }
+
+  .student-nav .legacy-link {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 560px) {
+  .student-account > span {
+    display: none;
+  }
+
+  .student-summary-grid,
+  .student-two-column {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .student-welcome,
+  .student-list-card,
+  .notification-card,
+  .student-list-heading {
+    align-items: flex-start;
+  }
+
+  .date-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .document-list li {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+}

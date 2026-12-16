@@ -1,0 +1,15 @@
+.git
+.venv
+venv
+__pycache__
+*.py[cod]
+*.sqlite3
+db.sqlite3
+media
+staticfiles
+.env
+.env.*
+frontend
+node_modules
+**/node_modules
+.vscode

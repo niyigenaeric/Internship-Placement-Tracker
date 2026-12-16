@@ -1,4 +1,7 @@
-from django.contrib import admin
+from django import forms
+from django.contrib import admin, messages
+from django.core.exceptions import ValidationError
+from django.utils import timezone
 
 from tracker.models import (
     Application,
@@ -15,6 +18,10 @@ from tracker.models import (
     ProgressReport,
     RecruiterInvite,
     Student,
+)
+from tracker.recruiter_activation import (
+    generate_recruiter_invite_code,
+    hash_recruiter_invite_code,
 )
 
 
@@ -61,9 +68,54 @@ class OrganizationMembershipAdmin(admin.ModelAdmin):
 
 @admin.register(RecruiterInvite)
 class RecruiterInviteAdmin(admin.ModelAdmin):
+    class InviteForm(forms.ModelForm):
+        class Meta:
+            model = RecruiterInvite
+            fields = ("organization", "expires_at")
+
+        def clean_expires_at(self):
+            expires_at = self.cleaned_data["expires_at"]
+            if expires_at <= timezone.now():
+                raise ValidationError("Choose a future expiration date and time.")
+            return expires_at
+
+    form = InviteForm
     list_display = ("organization", "created_by", "expires_at", "used_at", "used_by")
     list_filter = ("organization", "used_at")
-    readonly_fields = ("code_hash", "created_at", "used_at", "used_by")
+    fields = (
+        "organization",
+        "expires_at",
+        "created_by",
+        "created_at",
+        "code_hash",
+        "used_at",
+        "used_by",
+    )
+    readonly_fields = (
+        "code_hash",
+        "created_by",
+        "created_at",
+        "used_at",
+        "used_by",
+    )
+
+    def save_model(self, request, obj, form, change):
+        invite_code = None
+        if not change:
+            invite_code = generate_recruiter_invite_code()
+            obj.code_hash = hash_recruiter_invite_code(invite_code)
+            obj.created_by = request.user
+        super().save_model(request, obj, form, change)
+        if invite_code:
+            self.message_user(
+                request,
+                (
+                    "One-time recruiter activation code: "
+                    f"{invite_code}. Share it securely at /recruiter/activate/; "
+                    "it will not be shown again."
+                ),
+                level=messages.SUCCESS,
+            )
 
 
 @admin.register(ApplicationStatusHistory)
