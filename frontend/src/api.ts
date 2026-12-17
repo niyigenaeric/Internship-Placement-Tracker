@@ -2,10 +2,13 @@ export const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? "").replace(
   /\/$/,
   "",
 );
+const defaultLegacyAppUrl = import.meta.env.PROD
+  ? "https://internship-placement-tracker.onrender.com"
+  : "http://127.0.0.1:8000";
 export const legacyAppUrl = (
   import.meta.env.VITE_LEGACY_APP_URL ||
   apiBaseUrl ||
-  "http://127.0.0.1:8000"
+  defaultLegacyAppUrl
 ).replace(/\/$/, "");
 
 type FieldError = { message: string };

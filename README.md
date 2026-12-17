@@ -286,15 +286,18 @@ cookie policies.
    Directory** to `frontend`. Vercel installs dependencies from
    `frontend/package.json`, runs `npm run build`, and serves `dist`;
    [frontend/vercel.json](frontend/vercel.json) enables SPA route fallback.
+   The `/api/*` rewrite proxies browser API requests to the Render service so
+   session cookies stay on the Vercel origin.
    The frontend keeps its theme stylesheet and logo inside `frontend`, so the
    Vercel build does not depend on files outside its project root. Keep
    `frontend/src/tracker-theme.css` synchronized with Django's
    `static/css/tracker.css` when changing the shared portal design.
-2. Add `VITE_API_BASE_URL=https://api.example.com` and
-   `VITE_LEGACY_APP_URL=https://api.example.com` for Production. Add the exact
-   Vercel preview origins to Render's `CORS_ALLOWED_ORIGINS` and
-   `DJANGO_CSRF_TRUSTED_ORIGINS` only if those previews should use the
-   production API.
+2. The production legacy portal URL defaults to the Render service URL. Set
+   `VITE_API_BASE_URL` only when intentionally bypassing the Vercel API proxy,
+   and set `VITE_LEGACY_APP_URL` only when using a custom backend domain. Add
+   preview deployment origins to Render's `DJANGO_CSRF_TRUSTED_ORIGINS` if
+   previews should use the production API. CORS origins are not needed for API
+   calls routed through the Vercel proxy.
 3. Add `app.example.com` as a Vercel custom domain and configure its DNS.
    Keep allowed CORS origins narrow; do not use `*` with session cookies.
 

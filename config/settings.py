@@ -210,6 +210,11 @@ CSRF_TRUSTED_ORIGINS = [
     for origin in os.getenv("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",")
     if origin.strip()
 ]
+_production_frontend_origin = (
+    "https://internship-placement-tracker-le1d.vercel.app"
+)
+if _production_frontend_origin not in CSRF_TRUSTED_ORIGINS:
+    CSRF_TRUSTED_ORIGINS.append(_production_frontend_origin)
 CSRF_TRUSTED_ORIGINS += [
     f"https://{host}" for host in ALLOWED_HOSTS if host.endswith(".vercel.app")
 ]
